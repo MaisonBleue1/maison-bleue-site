@@ -9,9 +9,13 @@ import { readFileSync } from 'node:fs';
 // catégories, étiquettes). L'adaptateur Vercel en fait de vraies redirections serveur.
 /** @type {Record<string, string>} */
 const anciennes = JSON.parse(readFileSync(new URL('./src/redirections.json', import.meta.url), 'utf8'));
-const redirects = Object.fromEntries(
-  Object.entries(anciennes).map(([de, vers]) => [de, { status: /** @type {301} */ (301), destination: vers }]),
-);
+// Sitemaps Yoast de l'ancien WordPress, encore connus de Google (Search Console) : vers le sitemap Astro.
+const anciensSitemaps = ['sitemap_index', 'post-sitemap', 'page-sitemap', 'e-floating-buttons-sitemap',
+  'category-sitemap', 'post_tag-sitemap', 'author-sitemap'];
+const redirects = Object.fromEntries([
+  ...Object.entries(anciennes),
+  ...anciensSitemaps.map((nom) => [`/${nom}.xml`, '/sitemap-index.xml']),
+].map(([de, vers]) => [de, { status: /** @type {301} */ (301), destination: vers }]));
 
 // Une page qui porte <meta name="robots" content="noindex"> (fiche sans description, par exemple)
 // n'a rien à faire dans le sitemap. On lit le HTML généré : la règle reste vraie quand les données
