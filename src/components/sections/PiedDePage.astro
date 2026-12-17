@@ -2,7 +2,8 @@
 // Pied de page (refait le 2026-12-09, demande de Sasha) : bande bleu nuit, 4 colonnes (logo et présentation
 // avec Instagram et WhatsApp ; liens du site ; locations ; contact), puis barre du bas : mention et langue.
 // En tablette : 2 colonnes ; en mobile : colonnes empilées.
-// Le lien « Blog » vient du menu de l'en-tête (2026-12-09). Liens des pages légales dans la barre du bas (2026-12-16).
+// Le lien « Blog » vient du menu de l'en-tête (2026-12-09). Liens des pages légales dans la barre du bas (2026-12-16),
+// avec « Gérer les cookies » qui rouvre le bandeau de consentement (BandeauCookies).
 import { Image } from 'astro:assets';
 import { localize, type Lang } from '../../i18n/config';
 import { route } from '../../i18n/routes';
@@ -80,6 +81,7 @@ const lienMenu = (lien: LienMenu) => ('page' in lien ? route(lien.page, lang) : 
       <span class="pied__legal">
         <a href={route('mentionsLegales', lang)}>{t.legal.mentions}</a>
         <a href={route('confidentialite', lang)}>{t.legal.confidentialite}</a>
+        <button type="button" class="pied__cookies" data-cookies-gerer>{t.legal.cookies}</button>
       </span>
     </p>
     <SelecteurLangue lang={lang} alternates={alternates} id="langue-pied" libelle={t.aria.choisirLangue} class="pied__langue" />
@@ -181,12 +183,16 @@ const lienMenu = (lien: LienMenu) => ('page' in lien ? route(lien.page, lang) : 
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
   }
-  .pied__legal a {
+  .pied__legal a,
+  .pied__cookies {
+    padding: 0;
+    font: inherit;
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .pied__legal a:hover {
+  .pied__legal a:hover,
+  .pied__cookies:hover {
     color: var(--color-text-inverse);
   }
   /* Le menu des langues s'ouvre vers le haut, en bas de page. */

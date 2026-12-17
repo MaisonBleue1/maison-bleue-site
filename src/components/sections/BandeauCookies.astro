@@ -1,0 +1,182 @@
+---
+// Bandeau de consentement (2026-12-16) : carte discrète en bas à gauche (pleine largeur en mobile), non
+// bloquante. Visible seulement quand html.consentement-attente est posé par le script d'en-tête de
+// BaseLayout (aucun choix enregistré, ou choix de plus de 6 mois). Sans JavaScript : pas de bandeau et pas
+// de GA4. « Refuser » et « Accepter » ont la même taille et le même poids. Un bouton [data-cookies-gerer]
+// (pied de page) rouvre le bandeau. Voir content/consentement.ts.
+import type { Lang } from '../../i18n/config';
+import { route } from '../../i18n/routes';
+import { consentement, ga4 } from '../../content/consentement';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = consentement[lang];
+---
+
+<section class="cookies" aria-label={t.aria} data-cookies data-cle={ga4.cle} data-id={ga4.id}>
+  <p class="cookies__titre">{t.titre}</p>
+  <p class="cookies__texte">
+    {t.texte} <a href={`${route('confidentialite', lang)}#cookies`}>{t.enSavoirPlus}</a>
+  </p>
+  <div class="cookies__actions">
+    <button type="button" class="cookies__bouton cookies__bouton--refuser" data-cookies-choix="refuse">{t.refuser}</button>
+    <button type="button" class="cookies__bouton cookies__bouton--accepter" data-cookies-choix="accepte">{t.accepter}</button>
+  </div>
+</section>
+
+<style>
+  .cookies {
+    position: fixed;
+    left: var(--space-5);
+    bottom: calc(var(--space-5) + var(--barre-reservation-hauteur, 0px));
+    z-index: 100; /* au-dessus du bouton WhatsApp (90) et de la fenêtre d'estimation (95) */
+    display: none;
+    width: min(400px, calc(100vw - 2 * var(--space-5))); /* TOKEN MANQUANT : largeur du bandeau */
+    padding: var(--space-5);
+    /* Liseré clair : le bandeau reste visible sur le pied de page, du même bleu nuit. */
+    border: var(--border-fin) solid color-mix(in srgb, var(--color-brand-blanc) 18%, transparent);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+    box-shadow: 0 12px 40px color-mix(in srgb, var(--color-brand-noir) 25%, transparent);
+  }
+  :global(html.consentement-attente) .cookies {
+    display: block;
+    animation: cookies-entree var(--motion-duree-lente) var(--motion-courbe);
+  }
+  .cookies__titre {
+    padding-bottom: var(--space-2);
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-brand-ciel);
+  }
+  .cookies__texte {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-brand-gris-clair);
+  }
+  .cookies__texte a {
+    color: var(--color-text-inverse);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .cookies__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+  }
+  .cookies__bouton {
+    min-height: 44px;
+    padding: 12px var(--space-4);
+    border-radius: var(--radius-pilule);
+    font-family: var(--font-family-texte);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    transition:
+      background-color var(--motion-duree) var(--motion-courbe),
+      color var(--motion-duree) var(--motion-courbe);
+  }
+  .cookies__bouton--refuser {
+    background-color: var(--color-brand-creme);
+    color: var(--color-brand-anthracite);
+  }
+  /* Texte marine sur ciel (contraste ≈ 6,5:1) : le blanc sur ciel des autres boutons reste sous 3:1. */
+  .cookies__bouton--accepter {
+    background-color: var(--color-brand-ciel);
+    color: var(--color-brand-marine);
+  }
+  @media (hover: hover) {
+    .cookies__bouton--refuser:hover {
+      background-color: var(--color-brand-blanc);
+    }
+    .cookies__bouton--accepter:hover {
+      background-color: var(--color-brand-gris-bleu);
+    }
+  }
+  .cookies__bouton:focus-visible,
+  .cookies__texte a:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @keyframes cookies-entree {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.consentement-attente) .cookies {
+      animation: none;
+    }
+  }
+  @media (max-width: 767px) {
+    .cookies {
+      left: var(--space-4);
+      bottom: calc(var(--space-4) + var(--barre-reservation-hauteur, 0px));
+      width: calc(100vw - 2 * var(--space-4));
+      padding: var(--space-4);
+    }
+  }
+</style>
+
+<script>
+  // Choix du visiteur : enregistré 6 mois. « Accepter » charge GA4 (window.mbChargerGA, défini dans
+  // l'en-tête de BaseLayout). « Refuser » après un accord : GA4 coupé et ses cookies effacés.
+  const bandeau = document.querySelector<HTMLElement>('[data-cookies]');
+  const racine = document.documentElement;
+  if (bandeau) {
+    const cle = bandeau.dataset.cle ?? 'mb-consentement';
+    const id = bandeau.dataset.id ?? '';
+    const w = window as unknown as Record<string, unknown> & {
+      mbChargerGA?: () => void;
+      gtag?: (...args: unknown[]) => void;
+    };
+
+    const effacerCookiesGA = () => {
+      const hote = location.hostname;
+      const domaines = ['', hote, `.${hote}`, `.${hote.split('.').slice(-2).join('.')}`];
+      document.cookie.split(';').forEach((c) => {
+        const nom = c.split('=')[0].trim();
+        if (!/^_ga(_|$)/.test(nom)) return;
+        domaines.forEach((d) => {
+          document.cookie = `${nom}=; path=/; max-age=0${d ? `; domain=${d}` : ''}`;
+        });
+      });
+    };
+
+    const choisir = (choix: 'accepte' | 'refuse') => {
+      try {
+        localStorage.setItem(cle, JSON.stringify({ choix, date: Date.now() }));
+      } catch {
+        /* stockage indisponible : le bandeau reviendra à la prochaine page */
+      }
+      racine.classList.remove('consentement-attente');
+      if (choix === 'accepte') {
+        w[`ga-disable-${id}`] = false;
+        w.mbChargerGA?.();
+        w.gtag?.('consent', 'update', { analytics_storage: 'granted' });
+      } else {
+        w[`ga-disable-${id}`] = true;
+        w.gtag?.('consent', 'update', { analytics_storage: 'denied' });
+        effacerCookiesGA();
+      }
+      document.dispatchEvent(new CustomEvent('mb:consentement', { detail: choix }));
+    };
+
+    bandeau.querySelectorAll<HTMLButtonElement>('[data-cookies-choix]').forEach((bouton) => {
+      bouton.addEventListener('click', () => choisir(bouton.dataset.cookiesChoix === 'accepte' ? 'accepte' : 'refuse'));
+    });
+
+    // « Gérer les cookies » (pied de page) : rouvre le bandeau et y place le focus.
+    document.querySelectorAll<HTMLButtonElement>('[data-cookies-gerer]').forEach((bouton) => {
+      bouton.addEventListener('click', () => {
+        racine.classList.add('consentement-attente');
+        bandeau.querySelector<HTMLButtonElement>('[data-cookies-choix="refuse"]')?.focus();
+      });
+    });
+  }
+</script>

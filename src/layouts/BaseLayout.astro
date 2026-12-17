@@ -7,6 +7,8 @@ import { contact as textesContact } from '../content/accueil/contact';
 import { lodgify } from '../content/lodgify';
 import { getImage } from 'astro:assets';
 import ogDefaut from '../assets/og/og-maison-bleue.jpg';
+import { ga4 } from '../content/consentement';
+import BandeauCookies from '../components/sections/BandeauCookies.astro';
 
 interface Props {
   lang: Lang;
@@ -110,6 +112,42 @@ const ogAlt = ogImageAlt ?? (ogImage ? title : textesOg[lang]);
       } catch (e) {}
     </script>
 
+    <!--
+      Consentement et Google Analytics 4 (2026-12-16, voir content/consentement.ts). GA4 ne se charge
+      qu'après « Accepter » (choix gardé 6 mois) et seulement sur le domaine de production. Sans choix
+      valable, html.consentement-attente affiche le bandeau (BandeauCookies). Consent Mode v2 : stockage
+      publicitaire toujours refusé, mesure d'audience accordée.
+    -->
+    <script is:inline define:vars={{ ga4 }}>
+      (function () {
+        window.mbChargerGA = function () {
+          if (window.mbGA) return;
+          window.mbGA = true;
+          if (ga4.hotes.indexOf(location.hostname) === -1) {
+            console.info('[Maison Bleue] GA4 non chargé hors production (' + location.hostname + ')');
+            return;
+          }
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () { window.dataLayer.push(arguments); };
+          window.gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+          window.gtag('js', new Date());
+          window.gtag('config', ga4.id);
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga4.id;
+          document.head.appendChild(s);
+        };
+        try {
+          var choix = JSON.parse(localStorage.getItem(ga4.cle) || 'null');
+          if (choix && Date.now() - choix.date < ga4.dureeJours * 864e5) {
+            if (choix.choix === 'accepte') window.mbChargerGA();
+            return;
+          }
+        } catch (e) {}
+        document.documentElement.classList.add('consentement-attente');
+      })();
+    </script>
+
     <meta property="og:site_name" content="Maison Bleue" />
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={title} />
@@ -141,6 +179,7 @@ const ogAlt = ogImageAlt ?? (ogImage ? title : textesOg[lang]);
     <!-- Retour d'un formulaire envoyé sans JavaScript (/api/contact/ redirige vers #envoi-ok ou #envoi-erreur). -->
     <p id="envoi-ok" class="avis-envoi" role="status">{textesContact[lang].succes} <a href="#">{ui[lang].close}</a></p>
     <p id="envoi-erreur" class="avis-envoi avis-envoi--erreur" role="alert">{textesContact[lang].erreur} <a href="#">{ui[lang].close}</a></p>
+    <BandeauCookies lang={lang} />
     <script>
       // Animations d'entrée (voir global.css, [data-entree]) : déclenchées une seule fois,
       // quand l'élément entre à l'écran. Y compris dans une popup, à son ouverture.

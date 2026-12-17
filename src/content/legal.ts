@@ -9,8 +9,9 @@ import { route } from '../i18n/routes';
 //   - formulaires → e-mail par Resend (src/server/contact.ts) ;
 //   - encadré de réservation et barre de recherche Lodgify (app.lodgify.com), paiement sur checkout.lodgify.com ;
 //   - fonds de carte OpenStreetMap (CarteLocations) ;
-//   - stockage navigateur : mb-langue, mb-estimation-fermee (localStorage), cookie _ldgfy_c6y (devise USD) ;
-//   - aucune mesure d'audience ni publicité.
+//   - stockage navigateur : mb-langue, mb-estimation-fermee, mb-consentement (localStorage), cookie _ldgfy_c6y (devise USD) ;
+//   - Google Analytics 4 (G-ZGMGWKGW3Y) seulement après accord dans le bandeau (ajouté le 2026-12-16,
+//     voir content/consentement.ts) ; aucune publicité.
 // À mettre à jour si on ajoute un outil (statistiques, pixel, chat…). Durée de conservation (3 ans)
 // et droit applicable : proposés par Webdiiv, à faire confirmer par Martin.
 
@@ -43,6 +44,7 @@ const liens = {
   lodgify: 'https://www.lodgify.com/privacy/',
   lodgifyCookies: 'https://www.lodgify.com/cookie-policy/',
   osm: 'https://osmfoundation.org/wiki/Privacy_Policy',
+  google: 'https://policies.google.com/privacy',
   prodhab: 'https://www.prodhab.go.cr/',
   cnil: 'https://www.cnil.fr/',
 };
@@ -149,7 +151,7 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
       titre: [{ texte: 'Politique de ' }, { texte: 'confidentialité', accent: true }],
       miseAJour: 'Dernière mise à jour : 16 décembre 2026',
       corps: `
-<p>Cette page explique quelles données nous recueillons sur maisonbleuecr.com, pourquoi, et comment exercer vos droits. Le site ne mesure pas son audience et n’affiche pas de publicité, et nous ne vendons aucune donnée.</p>
+<p>Cette page explique quelles données nous recueillons sur maisonbleuecr.com, pourquoi, et comment exercer vos droits. Le site n’affiche pas de publicité, ne mesure son audience qu’avec votre accord, et nous ne vendons aucune donnée.</p>
 <h2>Responsable du traitement</h2>
 <p>${societe} (Maison Bleue Property Management), ${adresse}. Contact : ${mail}.</p>
 <h2>Les formulaires</h2>
@@ -168,18 +170,23 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
 <p>Le site est hébergé par Vercel (États-Unis). Comme tout hébergeur, Vercel enregistre des données techniques à chaque visite (adresse IP, navigateur, page demandée, date) pour faire fonctionner le site et le protéger des abus (${lien(liens.vercel, 'politique de confidentialité de Vercel')}).</p>
 <h2>La carte des locations</h2>
 <p>La carte de nos locations utilise les fonds de carte d’OpenStreetMap. Pour les afficher, votre navigateur contacte les serveurs de la fondation OpenStreetMap, qui reçoivent votre adresse IP (${lien(liens.osm, 'politique de la fondation OpenStreetMap')}).</p>
-<h2>Cookies et stockage dans le navigateur</h2>
-<p>Le site n’utilise aucun cookie de mesure d’audience ni de publicité. Il enregistre seulement dans votre navigateur :</p>
+<h2>La mesure d’audience</h2>
+<p>Si vous l’acceptez dans le bandeau qui s’affiche à votre première visite, nous utilisons Google Analytics (Google Ireland Limited, avec Google LLC aux États-Unis) pour compter les visites et savoir quelles pages sont consultées. Google reçoit alors des informations sur votre navigation : pages vues, durée, provenance, type d’appareil et de navigateur, pays approximatif. Google Analytics ne conserve pas votre adresse IP. Ces statistiques nous servent uniquement à améliorer le site ; nous n’utilisons ni publicité ni ciblage (${lien(liens.google, 'règles de confidentialité de Google')}).</p>
+<p>Si vous refusez, ou tant que vous n’avez pas choisi, Google Analytics n’est pas chargé et rien n’est mesuré. Votre choix est gardé six mois. Vous pouvez le changer à tout moment avec le lien « Gérer les cookies » en bas de chaque page.</p>
+<h2 id="cookies">Cookies et stockage dans le navigateur</h2>
+<p>Le site n’utilise aucun cookie publicitaire. Il enregistre dans votre navigateur :</p>
 <ul>
+<li><strong>_ga</strong> et <strong>_ga_ZGMGWKGW3Y</strong> (cookies Google Analytics, 13 mois) : seulement si vous avez accepté la mesure d’audience ; ils permettent de reconnaître une visite qui revient, sans vous identifier ;</li>
+<li><strong>mb-consentement</strong> : votre choix dans le bandeau des cookies, pendant six mois ;</li>
 <li><strong>mb-langue</strong> : la langue que vous avez choisie, pour ne plus vous rediriger ;</li>
 <li><strong>mb-estimation-fermee</strong> : le fait que vous avez fermé la fenêtre d’estimation de l’accueil ;</li>
 <li><strong>_ldgfy_c6y</strong> (cookie, 1 an) : la devise d’affichage de l’outil de réservation Lodgify, le dollar américain.</li>
 </ul>
-<p>Ces éléments servent seulement au fonctionnement du site et ne permettent pas de vous identifier. Vous pouvez les effacer à tout moment dans les réglages de votre navigateur. L’outil de réservation Lodgify peut déposer ses propres cookies, décrits dans sa ${lien(liens.lodgifyCookies, 'politique de cookies')}.</p>
+<p>En dehors des cookies Google Analytics, ces éléments servent seulement au fonctionnement du site et ne permettent pas de vous identifier. Vous pouvez les effacer à tout moment dans les réglages de votre navigateur. L’outil de réservation Lodgify peut déposer ses propres cookies, décrits dans sa ${lien(liens.lodgifyCookies, 'politique de cookies')}.</p>
 <h2>Durée de conservation</h2>
-<p>Les messages reçus par les formulaires sont conservés trois ans après notre dernier échange, puis supprimés. Les données d’une réservation sont conservées le temps imposé par nos obligations comptables et fiscales.</p>
+<p>Les messages reçus par les formulaires sont conservés trois ans après notre dernier échange, puis supprimés. Les statistiques de Google Analytics sont conservées 14 mois au plus. Les données d’une réservation sont conservées le temps imposé par nos obligations comptables et fiscales.</p>
 <h2>Données traitées hors du Costa Rica</h2>
-<p>Certains de nos prestataires, dont Vercel et Resend, sont établis aux États-Unis : vos données peuvent donc être traitées hors du Costa Rica.</p>
+<p>Certains de nos prestataires, dont Vercel, Resend et Google, sont établis aux États-Unis ou y transfèrent des données : vos données peuvent donc être traitées hors du Costa Rica.</p>
 <h2>Vos droits</h2>
 <p>Vous pouvez à tout moment nous demander d’accéder à vos données, de les corriger ou de les supprimer, ou vous opposer à leur utilisation. Écrivez-nous à ${mail}. Ces droits vous sont reconnus par la loi costaricienne n° 8968 sur la protection des données personnelles et, si vous résidez dans l’Union européenne, par le RGPD.</p>
 <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir l’agence costaricienne de protection des données (${lien(liens.prodhab, 'PRODHAB')}). Si vous résidez dans l’Union européenne, vous pouvez aussi vous adresser à l’autorité de votre pays, en France la ${lien(liens.cnil, 'CNIL')}.</p>
@@ -193,7 +200,7 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
       titre: [{ texte: 'Privacy ' }, { texte: 'policy', accent: true }],
       miseAJour: 'Last updated: December 16, 2026',
       corps: `
-<p>This page explains what data we collect on maisonbleuecr.com, why, and how to exercise your rights. The website does not track its audience or show ads, and we never sell any data.</p>
+<p>This page explains what data we collect on maisonbleuecr.com, why, and how to exercise your rights. The website shows no ads, only measures its audience with your consent, and we never sell any data.</p>
 <h2>Data controller</h2>
 <p>${societe} (Maison Bleue Property Management), ${adresse}. Contact: ${mail}.</p>
 <h2>Forms</h2>
@@ -212,18 +219,23 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
 <p>The website is hosted by Vercel (United States). Like any host, Vercel records technical data on each visit (IP address, browser, requested page, date) to run the website and protect it from abuse (${lien(liens.vercel, 'Vercel privacy policy')}).</p>
 <h2>Rentals map</h2>
 <p>Our rentals map uses OpenStreetMap map tiles. To display them, your browser contacts the OpenStreetMap Foundation’s servers, which receive your IP address (${lien(liens.osm, 'OpenStreetMap Foundation privacy policy')}).</p>
-<h2>Cookies and browser storage</h2>
-<p>The website uses no analytics or advertising cookies. It only stores the following in your browser:</p>
+<h2>Site analytics</h2>
+<p>If you accept it in the banner shown on your first visit, we use Google Analytics (Google Ireland Limited, with Google LLC in the United States) to count visits and see which pages are viewed. Google then receives information about your browsing: pages viewed, time spent, where you came from, device and browser type, approximate country. Google Analytics does not store your IP address. We use these statistics only to improve the website; we do no advertising or targeting (${lien(liens.google, 'Google privacy policy')}).</p>
+<p>If you decline, or until you choose, Google Analytics is not loaded and nothing is measured. Your choice is kept for six months. You can change it at any time with the “Cookie settings” link at the bottom of every page.</p>
+<h2 id="cookies">Cookies and browser storage</h2>
+<p>The website uses no advertising cookies. It stores the following in your browser:</p>
 <ul>
+<li><strong>_ga</strong> and <strong>_ga_ZGMGWKGW3Y</strong> (Google Analytics cookies, 13 months): only if you accepted site analytics; they recognise a returning visit without identifying you;</li>
+<li><strong>mb-consentement</strong>: your choice in the cookie banner, for six months;</li>
 <li><strong>mb-langue</strong>: the language you chose, so you are not redirected again;</li>
 <li><strong>mb-estimation-fermee</strong>: the fact that you closed the estimate window on the home page;</li>
 <li><strong>_ldgfy_c6y</strong> (cookie, 1 year): the display currency of the Lodgify booking box, US dollars.</li>
 </ul>
-<p>These items are only needed for the website to work and cannot identify you. You can delete them at any time in your browser settings. The Lodgify booking box may set its own cookies, described in its ${lien(liens.lodgifyCookies, 'cookie policy')}.</p>
+<p>Apart from the Google Analytics cookies, these items are only needed for the website to work and cannot identify you. You can delete them at any time in your browser settings. The Lodgify booking box may set its own cookies, described in its ${lien(liens.lodgifyCookies, 'cookie policy')}.</p>
 <h2>How long we keep data</h2>
-<p>Messages received through the forms are kept for three years after our last exchange, then deleted. Booking data is kept for as long as our accounting and tax obligations require.</p>
+<p>Messages received through the forms are kept for three years after our last exchange, then deleted. Google Analytics statistics are kept for 14 months at most. Booking data is kept for as long as our accounting and tax obligations require.</p>
 <h2>Data processed outside Costa Rica</h2>
-<p>Some of our providers, including Vercel and Resend, are based in the United States, so your data may be processed outside Costa Rica.</p>
+<p>Some of our providers, including Vercel, Resend and Google, are based in the United States or transfer data there, so your data may be processed outside Costa Rica.</p>
 <h2>Your rights</h2>
 <p>You can ask us at any time to access, correct or delete your data, or object to its use. Write to us at ${mail}. These rights are granted by Costa Rican Law No. 8968 on personal data protection and, if you live in the European Union, by the GDPR.</p>
 <p>If you believe your rights have not been respected, you can contact the Costa Rican data protection agency (${lien(liens.prodhab, 'PRODHAB')}). If you live in the European Union, you can also contact your country’s authority.</p>
@@ -237,7 +249,7 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
       titre: [{ texte: 'Política de ' }, { texte: 'privacidad', accent: true }],
       miseAJour: 'Última actualización: 16 de diciembre de 2026',
       corps: `
-<p>Esta página explica qué datos recogemos en maisonbleuecr.com, para qué y cómo ejercer sus derechos. El sitio no mide su audiencia ni muestra publicidad, y no vendemos ningún dato.</p>
+<p>Esta página explica qué datos recogemos en maisonbleuecr.com, para qué y cómo ejercer sus derechos. El sitio no muestra publicidad, solo mide su audiencia con su consentimiento, y no vendemos ningún dato.</p>
 <h2>Responsable del tratamiento</h2>
 <p>${societe} (Maison Bleue Property Management), ${adresse}. Contacto: ${mail}.</p>
 <h2>Formularios</h2>
@@ -256,18 +268,23 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
 <p>El sitio está alojado por Vercel (Estados Unidos). Como cualquier proveedor de alojamiento, Vercel registra datos técnicos en cada visita (dirección IP, navegador, página solicitada, fecha) para que el sitio funcione y protegerlo de abusos (${lien(liens.vercel, 'política de privacidad de Vercel')}).</p>
 <h2>Mapa de alquileres</h2>
 <p>El mapa de nuestros alquileres utiliza los mapas de OpenStreetMap. Para mostrarlos, su navegador se conecta a los servidores de la Fundación OpenStreetMap, que reciben su dirección IP (${lien(liens.osm, 'política de la Fundación OpenStreetMap')}).</p>
-<h2>Cookies y almacenamiento en el navegador</h2>
-<p>El sitio no utiliza cookies de medición de audiencia ni de publicidad. Solo guarda en su navegador:</p>
+<h2>Medición de audiencia</h2>
+<p>Si lo acepta en el aviso que aparece en su primera visita, usamos Google Analytics (Google Ireland Limited, con Google LLC en Estados Unidos) para contar las visitas y saber qué páginas se consultan. Google recibe entonces información sobre su navegación: páginas vistas, duración, procedencia, tipo de dispositivo y de navegador, país aproximado. Google Analytics no conserva su dirección IP. Usamos estas estadísticas solo para mejorar el sitio; no hacemos publicidad ni segmentación (${lien(liens.google, 'política de privacidad de Google')}).</p>
+<p>Si lo rechaza, o mientras no haya elegido, Google Analytics no se carga y no se mide nada. Su elección se guarda seis meses. Puede cambiarla en cualquier momento con el enlace «Gestionar cookies» al pie de cada página.</p>
+<h2 id="cookies">Cookies y almacenamiento en el navegador</h2>
+<p>El sitio no utiliza cookies publicitarias. Guarda en su navegador:</p>
 <ul>
+<li><strong>_ga</strong> y <strong>_ga_ZGMGWKGW3Y</strong> (cookies de Google Analytics, 13 meses): solo si aceptó la medición de audiencia; permiten reconocer una visita que vuelve, sin identificarle;</li>
+<li><strong>mb-consentement</strong>: su elección en el aviso de cookies, durante seis meses;</li>
 <li><strong>mb-langue</strong>: el idioma que eligió, para no volver a redirigirle;</li>
 <li><strong>mb-estimation-fermee</strong>: el hecho de que cerró la ventana de estimación de la página de inicio;</li>
 <li><strong>_ldgfy_c6y</strong> (cookie, 1 año): la moneda del módulo de reserva de Lodgify, el dólar estadounidense.</li>
 </ul>
-<p>Estos elementos solo sirven para que el sitio funcione y no permiten identificarle. Puede borrarlos en cualquier momento desde la configuración de su navegador. El módulo de reserva de Lodgify puede instalar sus propias cookies, descritas en su ${lien(liens.lodgifyCookies, 'política de cookies')}.</p>
+<p>Aparte de las cookies de Google Analytics, estos elementos solo sirven para que el sitio funcione y no permiten identificarle. Puede borrarlos en cualquier momento desde la configuración de su navegador. El módulo de reserva de Lodgify puede instalar sus propias cookies, descritas en su ${lien(liens.lodgifyCookies, 'política de cookies')}.</p>
 <h2>Plazo de conservación</h2>
-<p>Los mensajes recibidos por los formularios se conservan tres años después de nuestro último intercambio y luego se eliminan. Los datos de una reserva se conservan el tiempo que exigen nuestras obligaciones contables y fiscales.</p>
+<p>Los mensajes recibidos por los formularios se conservan tres años después de nuestro último intercambio y luego se eliminan. Las estadísticas de Google Analytics se conservan 14 meses como máximo. Los datos de una reserva se conservan el tiempo que exigen nuestras obligaciones contables y fiscales.</p>
 <h2>Datos tratados fuera de Costa Rica</h2>
-<p>Algunos de nuestros proveedores, como Vercel y Resend, están establecidos en Estados Unidos, por lo que sus datos pueden tratarse fuera de Costa Rica.</p>
+<p>Algunos de nuestros proveedores, como Vercel, Resend y Google, están establecidos en Estados Unidos o transfieren datos allí, por lo que sus datos pueden tratarse fuera de Costa Rica.</p>
 <h2>Sus derechos</h2>
 <p>Puede pedirnos en cualquier momento acceder a sus datos, rectificarlos o suprimirlos, u oponerse a su uso. Escríbanos a ${mail}. Estos derechos le corresponden según la Ley n.º 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales y, si reside en la Unión Europea, según el RGPD.</p>
 <p>Si considera que no se han respetado sus derechos, puede acudir a la Agencia de Protección de Datos de los Habitantes (${lien(liens.prodhab, 'PRODHAB')}). Si reside en la Unión Europea, también puede dirigirse a la autoridad de su país.</p>

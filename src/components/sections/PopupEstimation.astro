@@ -193,6 +193,11 @@ const t = estimation[lang];
 
     const afficher = () => {
       if (affichee || masquee) return;
+      // Bandeau de consentement ouvert (même coin de l'écran) : on attend le choix, puis 1,5 s.
+      if (document.documentElement.classList.contains('consentement-attente')) {
+        document.addEventListener('mb:consentement', () => window.setTimeout(afficher, 1500), { once: true });
+        return;
+      }
       affichee = true;
       carte.hidden = false;
       carte.classList.add('est-visible');

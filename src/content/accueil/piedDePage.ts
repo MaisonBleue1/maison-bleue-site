@@ -13,7 +13,7 @@ export interface ContenuPiedDePage {
   adresse: string;
   aria: { pied: string; reseaux: string; choisirLangue: string };
   mention: string;
-  legal: { mentions: string; confidentialite: string };
+  legal: { mentions: string; confidentialite: string; cookies: string };
 }
 
 export const email = 'contact@maisonbleuecr.com';
@@ -28,7 +28,7 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Pied de page', reseaux: 'Réseaux sociaux', choisirLangue: 'Choisir la langue' },
     mention,
-    legal: { mentions: 'Mentions légales', confidentialite: 'Politique de confidentialité' },
+    legal: { mentions: 'Mentions légales', confidentialite: 'Politique de confidentialité', cookies: 'Gérer les cookies' },
   },
   en: {
     presentation: 'Concierge and property management in Sámara, on the Pacific coast of Costa Rica.',
@@ -37,7 +37,7 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Footer', reseaux: 'Social media', choisirLangue: 'Choose a language' },
     mention,
-    legal: { mentions: 'Legal notice', confidentialite: 'Privacy policy' },
+    legal: { mentions: 'Legal notice', confidentialite: 'Privacy policy', cookies: 'Cookie settings' },
   },
   es: {
     presentation: 'Conserjería y gestión de alquileres en Sámara, en la costa pacífica de Costa Rica.',
@@ -46,6 +46,6 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Pie de página', reseaux: 'Redes sociales', choisirLangue: 'Elegir idioma' },
     mention,
-    legal: { mentions: 'Aviso legal', confidentialite: 'Política de privacidad' },
+    legal: { mentions: 'Aviso legal', confidentialite: 'Política de privacidad', cookies: 'Gestionar cookies' },
   },
 };
