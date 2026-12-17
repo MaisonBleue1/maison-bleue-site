@@ -72,27 +72,31 @@ const total = t.avis.length;
         <div class="carrousel__piste" aria-live="off" data-piste>
           {
             t.avis.map((a, i) => (
-              <figure
+              <div
                 class="temoignage"
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${i + 1} ${t.carrousel.diapo} ${total}`}
                 data-diapo
               >
-                <div class="temoignage__etoiles" aria-hidden="true">
-                  ★★★★★
-                </div>
-                <blockquote class="temoignage__citation">
-                  <p>{a.citation}</p>
-                </blockquote>
-                <figcaption class="temoignage__auteur">
-                  <Image src={a.avatar} alt="" width={50} height={50} densities={[1, 2]} class="temoignage__avatar" />
-                  <cite class="temoignage__cite">
-                    <span class="temoignage__nom">{a.nom}</span>
-                    <span class="temoignage__origine">{a.origine}</span>
-                  </cite>
-                </figcaption>
-              </figure>
+                {/* Rôle « slide » sur un div : une figure avec figcaption ne peut pas porter role="group"
+                    (ARIA in HTML, signalé par Lighthouse le 2026-12-16). */}
+                <figure class="temoignage__figure">
+                  <div class="temoignage__etoiles" aria-hidden="true">
+                    ★★★★★
+                  </div>
+                  <blockquote class="temoignage__citation">
+                    <p>{a.citation}</p>
+                  </blockquote>
+                  <figcaption class="temoignage__auteur">
+                    <Image src={a.avatar} alt="" width={50} height={50} densities={[1, 2]} class="temoignage__avatar" />
+                    <cite class="temoignage__cite">
+                      <span class="temoignage__nom">{a.nom}</span>
+                      <span class="temoignage__origine">{a.origine}</span>
+                    </cite>
+                  </figcaption>
+                </figure>
+              </div>
             ))
           }
         </div>

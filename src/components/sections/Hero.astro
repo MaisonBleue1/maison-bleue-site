@@ -10,22 +10,61 @@
 // Mobile (2026-12-12, « la vidéo ne se lance pas sur mobile ») : version portrait légère (≤ 767 px), et si
 // le téléphone refuse la lecture automatique (iPhone en mode économie d'énergie, économiseur de données),
 // la vidéo démarre au premier contact avec l'écran.
+// LCP (2026-12-16, Lighthouse mobile à 2,8 s) : l'image d'attente n'est plus le « poster » de la vidéo (JPEG
+// 1600 px unique, 242 Ko, trouvé tard) mais une vraie image responsive sous la vidéo : portrait sur mobile
+// (1re image de la vidéo mobile), AVIF/WebP, fetchpriority="high". La vidéo ne se télécharge qu'après le
+// chargement de la page (preload="none", lancée par le script) pour ne plus disputer la bande passante à
+// l'image, puis apparaît en fondu dès sa première image. Mouvement réduit : l'image reste seule.
+import { getImage } from 'astro:assets';
 import type { Lang } from '../../i18n/config';
 import { hero, heroVideo } from '../../content/accueil/hero';
 import { route } from '../../i18n/routes';
 import Vague from '../ui/Vague.astro';
 import Bouton from '../ui/Bouton.astro';
+import imageOrdinateur from '../../assets/hero/hero-accueil.jpg';
+import imageMobile from '../../assets/hero/hero-accueil-mobile.jpg';
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const t = hero[lang];
+
+// Image d'attente : portrait (≤ 767 px, bloc de 90 vw) et paysage (96 % de la largeur).
+const variantes = async (src: ImageMetadata, widths: number[], format: 'avif' | 'webp' | 'jpg', quality: number) =>
+  getImage({ src, widths, format, quality });
+const largeursMobile = [400, 608];
+const largeursOrdinateur = [960, 1280, 1600];
+const [mobileAvif, mobileWebp, ordiAvif, ordiWebp, ordiJpg] = await Promise.all([
+  variantes(imageMobile, largeursMobile, 'avif', 45),
+  variantes(imageMobile, largeursMobile, 'webp', 65),
+  variantes(imageOrdinateur, largeursOrdinateur, 'avif', 45),
+  variantes(imageOrdinateur, largeursOrdinateur, 'webp', 65),
+  variantes(imageOrdinateur, [1600], 'jpg', 72),
+]);
+const taillesMobile = '90vw';
+const taillesOrdinateur = '96vw';
 ---
 
 <section class="hero" aria-labelledby="hero-titre">
   <div class="hero__media" aria-hidden="true">
-    <video class="hero__video" autoplay muted loop playsinline preload="auto" poster={heroVideo.poster} data-hero-video>
+    <picture>
+      <source media="(max-width: 767px)" type="image/avif" srcset={mobileAvif.srcSet.attribute} sizes={taillesMobile} />
+      <source media="(max-width: 767px)" type="image/webp" srcset={mobileWebp.srcSet.attribute} sizes={taillesMobile} />
+      <source type="image/avif" srcset={ordiAvif.srcSet.attribute} sizes={taillesOrdinateur} />
+      <source type="image/webp" srcset={ordiWebp.srcSet.attribute} sizes={taillesOrdinateur} />
+      <img
+        class="hero__image"
+        src={ordiJpg.src}
+        alt=""
+        width={imageOrdinateur.width}
+        height={imageOrdinateur.height}
+        fetchpriority="high"
+        loading="eager"
+        decoding="async"
+      />
+    </picture>
+    <video class="hero__video" muted loop playsinline preload="none" data-hero-video>
       <source src={heroVideo.srcMobile} type={heroVideo.type} media="(max-width: 767px)" />
       <source src={heroVideo.src} type={heroVideo.type} />
     </video>
@@ -77,10 +116,21 @@ const t = hero[lang];
     z-index: -1;
     background-color: var(--color-brand-marine);
   }
+  .hero__image,
   .hero__video {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  /* La vidéo reste invisible jusqu'à sa première image, puis remplace l'image en fondu. */
+  .hero__video {
+    opacity: 0;
+    transition: opacity var(--motion-duree-lente) ease;
+  }
+  .hero__video.est-lancee {
+    opacity: 1;
   }
   /* Voile : léger en haut (sous l'en-tête), dense en bas à gauche, derrière le texte. */
   .hero__voile {
@@ -201,14 +251,14 @@ const t = hero[lang];
 </style>
 
 <script>
-  // Pas de lecture si l'utilisateur demande moins d'animations : on revient au poster.
+  // Pas de lecture si l'utilisateur demande moins d'animations : l'image d'attente reste seule.
   const moinsDAnimations = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = window.matchMedia('(max-width: 767px)');
   const videos = document.querySelectorAll<HTMLVideoElement>('[data-hero-video]');
   const GESTES = ['touchend', 'click', 'keydown'] as const;
 
   // Lecture refusée (mode économie d'énergie, économiseur de données…) : nouvel essai au premier geste,
-  // seul moment où iOS autorise la lecture. Le poster reste affiché d'ici là.
+  // seul moment où iOS autorise la lecture. L'image d'attente reste affichée d'ici là.
   const lancerAuPremierGeste = (video: HTMLVideoElement) => {
     const essayer = () => {
       if (moinsDAnimations.matches) return retirer();
@@ -221,9 +271,8 @@ const t = hero[lang];
   const appliquer = () => {
     videos.forEach((video) => {
       if (moinsDAnimations.matches) {
-        video.removeAttribute('autoplay');
         video.pause();
-        video.load();
+        video.classList.remove('est-lancee');
       } else {
         // Navigateur qui ignore l'attribut media des <source> : il prend la première (mobile) partout.
         if (!mobile.matches && video.currentSrc.includes('-mobile')) {
@@ -235,6 +284,14 @@ const t = hero[lang];
       }
     });
   };
-  appliquer();
+  // Fondu dès que la vidéo affiche une image.
+  videos.forEach((video) =>
+    video.addEventListener('playing', () => {
+      if (!moinsDAnimations.matches) video.classList.add('est-lancee');
+    }),
+  );
+  // Vidéo lancée après le chargement de la page (image d'attente comprise) : elle ne retarde plus le LCP.
+  if (document.readyState === 'complete') appliquer();
+  else window.addEventListener('load', appliquer, { once: true });
   moinsDAnimations.addEventListener('change', appliquer);
 </script>

@@ -14,6 +14,8 @@ export const heroVideo = {
   /** Version mobile (2026-12-12) : recadrée en portrait 608 × 1080, 2,7 Mo au lieu de 7 Mo. */
   srcMobile: '/media/hero-accueil-mobile.mp4',
   type: 'video/mp4',
+  /** Ancienne image « poster » (plus utilisée depuis le 2026-12-16 : l'image d'attente responsive vient de
+   *  src/assets/hero/, voir Hero.astro). Gardée pour les liens externes éventuels. */
   poster: '/media/hero-accueil-poster.jpg',
   /** Maison filmée : Casa Iscaja (plus de légende dans le hero depuis le 2026-12-11). */
 };
