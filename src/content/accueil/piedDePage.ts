@@ -3,8 +3,8 @@ import type { Lang } from '../../i18n/config';
 // Pied de page complet (demande de Sasha du 2026-12-09) : logo, présentation, réseaux, liens du site,
 // locations, contact, puis barre du bas (mention + langue). Remplace la ligne unique qui reprenait
 // l'emplacement du crédit « Made with ♥ by Arbo Studio » de l'ancien prestataire.
-// E-mail : contact@maisonbleuecr.com (donné par Sasha le 2026-12-09). Pages légales pas encore créées :
-// leurs liens seront ajoutés dans la barre du bas quand elles existeront.
+// E-mail : contact@maisonbleuecr.com (donné par Sasha le 2026-12-09). Pages légales créées le 2026-12-16 :
+// liens dans la barre du bas, à côté de la mention.
 
 export interface ContenuPiedDePage {
   presentation: string;
@@ -13,6 +13,7 @@ export interface ContenuPiedDePage {
   adresse: string;
   aria: { pied: string; reseaux: string; choisirLangue: string };
   mention: string;
+  legal: { mentions: string; confidentialite: string };
 }
 
 export const email = 'contact@maisonbleuecr.com';
@@ -27,6 +28,7 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Pied de page', reseaux: 'Réseaux sociaux', choisirLangue: 'Choisir la langue' },
     mention,
+    legal: { mentions: 'Mentions légales', confidentialite: 'Politique de confidentialité' },
   },
   en: {
     presentation: 'Concierge and property management in Sámara, on the Pacific coast of Costa Rica.',
@@ -35,6 +37,7 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Footer', reseaux: 'Social media', choisirLangue: 'Choose a language' },
     mention,
+    legal: { mentions: 'Legal notice', confidentialite: 'Privacy policy' },
   },
   es: {
     presentation: 'Conserjería y gestión de alquileres en Sámara, en la costa pacífica de Costa Rica.',
@@ -43,5 +46,6 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Pie de página', reseaux: 'Redes sociales', choisirLangue: 'Elegir idioma' },
     mention,
+    legal: { mentions: 'Aviso legal', confidentialite: 'Política de privacidad' },
   },
 };

@@ -8,6 +8,8 @@ export const routes = {
   longueDuree: { fr: '/location-longue-duree/', en: '/en/long-term-rentals/', es: '/es/alquiler-largo-plazo/' },
   partenaires: { fr: '/proprietes-partenaires/', en: '/en/partner-properties/', es: '/es/propiedades-asociadas/' },
   blog: { fr: '/blog/', en: '/en/blog/', es: '/es/blog/' },
+  mentionsLegales: { fr: '/mentions-legales/', en: '/en/legal-notice/', es: '/es/aviso-legal/' },
+  confidentialite: { fr: '/politique-de-confidentialite/', en: '/en/privacy-policy/', es: '/es/politica-de-privacidad/' },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type RouteCle = keyof typeof routes;

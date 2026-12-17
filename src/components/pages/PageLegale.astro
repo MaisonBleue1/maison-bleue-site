@@ -1,0 +1,90 @@
+---
+// Pages légales (mentions légales, politique de confidentialité), FR / EN / ES. Contenu : src/content/legal.ts.
+// Même cadre que les autres pages (ProprietesLayout), en-tête court, texte mis en forme comme les articles,
+// sans bloc d'appel à l'action final.
+import ProprietesLayout from '../../layouts/ProprietesLayout.astro';
+import EntetePage from '../proprietes/EntetePage.astro';
+import type { Lang } from '../../i18n/config';
+import { routes } from '../../i18n/routes';
+import { pagesLegales, type PageLegaleCle } from '../../content/legal';
+
+interface Props {
+  lang: Lang;
+  page: PageLegaleCle;
+}
+const { lang, page } = Astro.props;
+const t = pagesLegales[page][lang];
+---
+
+<ProprietesLayout lang={lang} title={t.title} description={t.description} alternates={routes[page]}>
+  <EntetePage surtitre={t.surtitre} titre={t.titre} compact />
+  <div class="legal">
+    <p class="legal__maj">{t.miseAJour}</p>
+    <div class="legal__texte" set:html={t.corps} />
+  </div>
+</ProprietesLayout>
+
+<style>
+  .legal {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: var(--space-section-y) 24px;
+    font-family: var(--font-family-texte);
+  }
+  .legal__maj {
+    margin-bottom: var(--space-6);
+    font-size: var(--font-size-legal);
+    color: var(--color-brand-ardoise);
+  }
+  .legal__texte {
+    font-size: var(--font-size-corps);
+    line-height: 1.7;
+    color: var(--color-text-corps);
+  }
+  .legal__texte :global(h2) {
+    margin: var(--space-7) 0 var(--space-3);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.2;
+    letter-spacing: var(--font-letter-spacing-titre);
+    color: var(--color-text-titre);
+  }
+  .legal__texte :global(p) {
+    margin-bottom: var(--space-4);
+  }
+  .legal__texte :global(ul) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-5);
+    padding-left: var(--space-5);
+    list-style: none;
+  }
+  .legal__texte :global(ul li) {
+    position: relative;
+  }
+  .legal__texte :global(ul li)::before {
+    content: '';
+    position: absolute;
+    top: 0.72em;
+    left: calc(-1 * var(--space-4));
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-brand-ciel);
+  }
+  .legal__texte :global(strong) {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-titre);
+  }
+  .legal__texte :global(a) {
+    color: var(--color-brand-bleu);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+  .legal__texte :global(a:hover) {
+    color: var(--color-text-titre);
+  }
+</style>
