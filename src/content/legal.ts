@@ -10,8 +10,8 @@ import { route } from '../i18n/routes';
 //   - encadré de réservation et barre de recherche Lodgify (app.lodgify.com), paiement sur checkout.lodgify.com ;
 //   - fonds de carte OpenStreetMap (CarteLocations) ;
 //   - stockage navigateur : mb-langue, mb-estimation-fermee, mb-consentement (localStorage), cookie _ldgfy_c6y (devise USD) ;
-//   - Google Analytics 4 (G-ZGMGWKGW3Y) seulement après accord dans le bandeau (ajouté le 2026-12-16,
-//     voir content/consentement.ts) ; aucune publicité.
+//   - Google Analytics 4 (G-ZGMGWKGW3Y) pour tous, sans bandeau (demande de Martin, 2026-12-16), avec un
+//     bouton d'opposition en pied de page (voir content/consentement.ts) ; aucune publicité.
 // À mettre à jour si on ajoute un outil (statistiques, pixel, chat…). Durée de conservation (3 ans)
 // et droit applicable : proposés par Webdiiv, à faire confirmer par Martin.
 
@@ -151,7 +151,7 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
       titre: [{ texte: 'Politique de ' }, { texte: 'confidentialité', accent: true }],
       miseAJour: 'Dernière mise à jour : 16 décembre 2026',
       corps: `
-<p>Cette page explique quelles données nous recueillons sur maisonbleuecr.com, pourquoi, et comment exercer vos droits. Le site n’affiche pas de publicité, ne mesure son audience qu’avec votre accord, et nous ne vendons aucune donnée.</p>
+<p>Cette page explique quelles données nous recueillons sur maisonbleuecr.com, pourquoi, et comment exercer vos droits. Le site n’affiche pas de publicité, mesure son audience avec Google Analytics (vous pouvez vous y opposer), et nous ne vendons aucune donnée.</p>
 <h2>Responsable du traitement</h2>
 <p>${societe} (Maison Bleue Property Management), ${adresse}. Contact : ${mail}.</p>
 <h2>Les formulaires</h2>
@@ -171,13 +171,13 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
 <h2>La carte des locations</h2>
 <p>La carte de nos locations utilise les fonds de carte d’OpenStreetMap. Pour les afficher, votre navigateur contacte les serveurs de la fondation OpenStreetMap, qui reçoivent votre adresse IP (${lien(liens.osm, 'politique de la fondation OpenStreetMap')}).</p>
 <h2>La mesure d’audience</h2>
-<p>Si vous l’acceptez dans le bandeau qui s’affiche à votre première visite, nous utilisons Google Analytics (Google Ireland Limited, avec Google LLC aux États-Unis) pour compter les visites et savoir quelles pages sont consultées. Google reçoit alors des informations sur votre navigation : pages vues, durée, provenance, type d’appareil et de navigateur, pays approximatif. Google Analytics ne conserve pas votre adresse IP. Ces statistiques nous servent uniquement à améliorer le site ; nous n’utilisons ni publicité ni ciblage (${lien(liens.google, 'règles de confidentialité de Google')}).</p>
-<p>Si vous refusez, ou tant que vous n’avez pas choisi, Google Analytics n’est pas chargé et rien n’est mesuré. Votre choix est gardé six mois. Vous pouvez le changer à tout moment avec le lien « Gérer les cookies » en bas de chaque page.</p>
+<p>Nous utilisons Google Analytics (Google Ireland Limited, avec Google LLC aux États-Unis) pour compter les visites et savoir quelles pages sont consultées. Google reçoit des informations sur votre navigation : pages vues, durée, provenance, type d’appareil et de navigateur, pays approximatif. Google Analytics ne conserve pas votre adresse IP. Ces statistiques nous servent uniquement à améliorer le site ; nous n’utilisons ni publicité ni ciblage (${lien(liens.google, 'règles de confidentialité de Google')}).</p>
+<p>Vous pouvez vous y opposer à tout moment avec le bouton « Désactiver la mesure d’audience » en bas de chaque page : Google Analytics n’est alors plus chargé et ses cookies sont effacés. Le même bouton permet de la réactiver. Vous pouvez aussi bloquer ces cookies dans les réglages de votre navigateur.</p>
 <h2 id="cookies">Cookies et stockage dans le navigateur</h2>
 <p>Le site n’utilise aucun cookie publicitaire. Il enregistre dans votre navigateur :</p>
 <ul>
-<li><strong>_ga</strong> et <strong>_ga_ZGMGWKGW3Y</strong> (cookies Google Analytics, 13 mois) : seulement si vous avez accepté la mesure d’audience ; ils permettent de reconnaître une visite qui revient, sans vous identifier ;</li>
-<li><strong>mb-consentement</strong> : votre choix dans le bandeau des cookies, pendant six mois ;</li>
+<li><strong>_ga</strong> et <strong>_ga_ZGMGWKGW3Y</strong> (cookies Google Analytics, 13 mois)  : sauf si vous avez désactivé la mesure d’audience ; ils permettent de reconnaître une visite qui revient, sans vous identifier ;</li>
+<li><strong>mb-consentement</strong> : votre opposition à la mesure d’audience, si vous l’avez désactivée ;</li>
 <li><strong>mb-langue</strong> : la langue que vous avez choisie, pour ne plus vous rediriger ;</li>
 <li><strong>mb-estimation-fermee</strong> : le fait que vous avez fermé la fenêtre d’estimation de l’accueil ;</li>
 <li><strong>_ldgfy_c6y</strong> (cookie, 1 an) : la devise d’affichage de l’outil de réservation Lodgify, le dollar américain.</li>
@@ -200,7 +200,7 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
       titre: [{ texte: 'Privacy ' }, { texte: 'policy', accent: true }],
       miseAJour: 'Last updated: December 16, 2026',
       corps: `
-<p>This page explains what data we collect on maisonbleuecr.com, why, and how to exercise your rights. The website shows no ads, only measures its audience with your consent, and we never sell any data.</p>
+<p>This page explains what data we collect on maisonbleuecr.com, why, and how to exercise your rights. The website shows no ads, measures its audience with Google Analytics (you can opt out), and we never sell any data.</p>
 <h2>Data controller</h2>
 <p>${societe} (Maison Bleue Property Management), ${adresse}. Contact: ${mail}.</p>
 <h2>Forms</h2>
@@ -220,13 +220,13 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
 <h2>Rentals map</h2>
 <p>Our rentals map uses OpenStreetMap map tiles. To display them, your browser contacts the OpenStreetMap Foundation’s servers, which receive your IP address (${lien(liens.osm, 'OpenStreetMap Foundation privacy policy')}).</p>
 <h2>Site analytics</h2>
-<p>If you accept it in the banner shown on your first visit, we use Google Analytics (Google Ireland Limited, with Google LLC in the United States) to count visits and see which pages are viewed. Google then receives information about your browsing: pages viewed, time spent, where you came from, device and browser type, approximate country. Google Analytics does not store your IP address. We use these statistics only to improve the website; we do no advertising or targeting (${lien(liens.google, 'Google privacy policy')}).</p>
-<p>If you decline, or until you choose, Google Analytics is not loaded and nothing is measured. Your choice is kept for six months. You can change it at any time with the “Cookie settings” link at the bottom of every page.</p>
+<p>We use Google Analytics (Google Ireland Limited, with Google LLC in the United States) to count visits and see which pages are viewed. Google receives information about your browsing: pages viewed, time spent, where you came from, device and browser type, approximate country. Google Analytics does not store your IP address. We use these statistics only to improve the website; we do no advertising or targeting (${lien(liens.google, 'Google privacy policy')}).</p>
+<p>You can opt out at any time with the “Turn off site analytics” button at the bottom of every page: Google Analytics is then no longer loaded and its cookies are deleted. The same button turns it back on. You can also block these cookies in your browser settings.</p>
 <h2 id="cookies">Cookies and browser storage</h2>
 <p>The website uses no advertising cookies. It stores the following in your browser:</p>
 <ul>
-<li><strong>_ga</strong> and <strong>_ga_ZGMGWKGW3Y</strong> (Google Analytics cookies, 13 months): only if you accepted site analytics; they recognise a returning visit without identifying you;</li>
-<li><strong>mb-consentement</strong>: your choice in the cookie banner, for six months;</li>
+<li><strong>_ga</strong> and <strong>_ga_ZGMGWKGW3Y</strong> (Google Analytics cookies, 13 months): unless you turned off site analytics; they recognise a returning visit without identifying you;</li>
+<li><strong>mb-consentement</strong>: your opt-out from site analytics, if you turned it off;</li>
 <li><strong>mb-langue</strong>: the language you chose, so you are not redirected again;</li>
 <li><strong>mb-estimation-fermee</strong>: the fact that you closed the estimate window on the home page;</li>
 <li><strong>_ldgfy_c6y</strong> (cookie, 1 year): the display currency of the Lodgify booking box, US dollars.</li>
@@ -249,7 +249,7 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
       titre: [{ texte: 'Política de ' }, { texte: 'privacidad', accent: true }],
       miseAJour: 'Última actualización: 16 de diciembre de 2026',
       corps: `
-<p>Esta página explica qué datos recogemos en maisonbleuecr.com, para qué y cómo ejercer sus derechos. El sitio no muestra publicidad, solo mide su audiencia con su consentimiento, y no vendemos ningún dato.</p>
+<p>Esta página explica qué datos recogemos en maisonbleuecr.com, para qué y cómo ejercer sus derechos. El sitio no muestra publicidad, mide su audiencia con Google Analytics (puede oponerse) y no vendemos ningún dato.</p>
 <h2>Responsable del tratamiento</h2>
 <p>${societe} (Maison Bleue Property Management), ${adresse}. Contacto: ${mail}.</p>
 <h2>Formularios</h2>
@@ -269,13 +269,13 @@ export const pagesLegales: Record<PageLegaleCle, Record<Lang, ContenuPageLegale>
 <h2>Mapa de alquileres</h2>
 <p>El mapa de nuestros alquileres utiliza los mapas de OpenStreetMap. Para mostrarlos, su navegador se conecta a los servidores de la Fundación OpenStreetMap, que reciben su dirección IP (${lien(liens.osm, 'política de la Fundación OpenStreetMap')}).</p>
 <h2>Medición de audiencia</h2>
-<p>Si lo acepta en el aviso que aparece en su primera visita, usamos Google Analytics (Google Ireland Limited, con Google LLC en Estados Unidos) para contar las visitas y saber qué páginas se consultan. Google recibe entonces información sobre su navegación: páginas vistas, duración, procedencia, tipo de dispositivo y de navegador, país aproximado. Google Analytics no conserva su dirección IP. Usamos estas estadísticas solo para mejorar el sitio; no hacemos publicidad ni segmentación (${lien(liens.google, 'política de privacidad de Google')}).</p>
-<p>Si lo rechaza, o mientras no haya elegido, Google Analytics no se carga y no se mide nada. Su elección se guarda seis meses. Puede cambiarla en cualquier momento con el enlace «Gestionar cookies» al pie de cada página.</p>
+<p>Usamos Google Analytics (Google Ireland Limited, con Google LLC en Estados Unidos) para contar las visitas y saber qué páginas se consultan. Google recibe información sobre su navegación: páginas vistas, duración, procedencia, tipo de dispositivo y de navegador, país aproximado. Google Analytics no conserva su dirección IP. Usamos estas estadísticas solo para mejorar el sitio; no hacemos publicidad ni segmentación (${lien(liens.google, 'política de privacidad de Google')}).</p>
+<p>Puede oponerse en cualquier momento con el botón «Desactivar la medición de audiencia» al pie de cada página: Google Analytics deja entonces de cargarse y sus cookies se borran. El mismo botón permite reactivarla. También puede bloquear estas cookies desde la configuración de su navegador.</p>
 <h2 id="cookies">Cookies y almacenamiento en el navegador</h2>
 <p>El sitio no utiliza cookies publicitarias. Guarda en su navegador:</p>
 <ul>
-<li><strong>_ga</strong> y <strong>_ga_ZGMGWKGW3Y</strong> (cookies de Google Analytics, 13 meses): solo si aceptó la medición de audiencia; permiten reconocer una visita que vuelve, sin identificarle;</li>
-<li><strong>mb-consentement</strong>: su elección en el aviso de cookies, durante seis meses;</li>
+<li><strong>_ga</strong> y <strong>_ga_ZGMGWKGW3Y</strong> (cookies de Google Analytics, 13 meses): salvo si desactivó la medición de audiencia; permiten reconocer una visita que vuelve, sin identificarle;</li>
+<li><strong>mb-consentement</strong>: su oposición a la medición de audiencia, si la desactivó;</li>
 <li><strong>mb-langue</strong>: el idioma que eligió, para no volver a redirigirle;</li>
 <li><strong>mb-estimation-fermee</strong>: el hecho de que cerró la ventana de estimación de la página de inicio;</li>
 <li><strong>_ldgfy_c6y</strong> (cookie, 1 año): la moneda del módulo de reserva de Lodgify, el dólar estadounidense.</li>

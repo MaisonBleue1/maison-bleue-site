@@ -13,7 +13,8 @@ export interface ContenuPiedDePage {
   adresse: string;
   aria: { pied: string; reseaux: string; choisirLangue: string };
   mention: string;
-  legal: { mentions: string; confidentialite: string; cookies: string };
+  /** Mesure d'audience : bouton d'opposition à Google Analytics (pas de bandeau depuis le 2026-12-16). */
+  legal: { mentions: string; confidentialite: string; desactiverMesure: string; reactiverMesure: string };
 }
 
 export const email = 'contact@maisonbleuecr.com';
@@ -28,7 +29,7 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Pied de page', reseaux: 'Réseaux sociaux', choisirLangue: 'Choisir la langue' },
     mention,
-    legal: { mentions: 'Mentions légales', confidentialite: 'Politique de confidentialité', cookies: 'Gérer les cookies' },
+    legal: { mentions: 'Mentions légales', confidentialite: 'Politique de confidentialité', desactiverMesure: 'Désactiver la mesure d’audience', reactiverMesure: 'Réactiver la mesure d’audience' },
   },
   en: {
     presentation: 'Concierge and property management in Sámara, on the Pacific coast of Costa Rica.',
@@ -37,7 +38,7 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Footer', reseaux: 'Social media', choisirLangue: 'Choose a language' },
     mention,
-    legal: { mentions: 'Legal notice', confidentialite: 'Privacy policy', cookies: 'Cookie settings' },
+    legal: { mentions: 'Legal notice', confidentialite: 'Privacy policy', desactiverMesure: 'Turn off site analytics', reactiverMesure: 'Turn on site analytics' },
   },
   es: {
     presentation: 'Conserjería y gestión de alquileres en Sámara, en la costa pacífica de Costa Rica.',
@@ -46,6 +47,6 @@ export const piedDePage: Record<Lang, ContenuPiedDePage> = {
     adresse,
     aria: { pied: 'Pie de página', reseaux: 'Redes sociales', choisirLangue: 'Elegir idioma' },
     mention,
-    legal: { mentions: 'Aviso legal', confidentialite: 'Política de privacidad', cookies: 'Gestionar cookies' },
+    legal: { mentions: 'Aviso legal', confidentialite: 'Política de privacidad', desactiverMesure: 'Desactivar la medición de audiencia', reactiverMesure: 'Reactivar la medición de audiencia' },
   },
 };

@@ -3,13 +3,15 @@
 // avec Instagram et WhatsApp ; liens du site ; locations ; contact), puis barre du bas : mention et langue.
 // En tablette : 2 colonnes ; en mobile : colonnes empilées.
 // Le lien « Blog » vient du menu de l'en-tête (2026-12-09). Liens des pages légales dans la barre du bas (2026-12-16),
-// avec « Gérer les cookies » qui rouvre le bandeau de consentement (BandeauCookies).
+// avec le bouton « Désactiver / Réactiver la mesure d'audience » (opposition à Google Analytics, sans bandeau
+// depuis le 2026-12-16 : GA4 se charge pour tous, voir content/consentement.ts).
 import { Image } from 'astro:assets';
 import { localize, type Lang } from '../../i18n/config';
 import { route } from '../../i18n/routes';
 import { piedDePage, email } from '../../content/accueil/piedDePage';
 import { entete, type LienMenu } from '../../content/accueil/entete';
 import { contact } from '../../content/accueil/contact';
+import { ga4 } from '../../content/consentement';
 import logo from '../../assets/logo-maison-bleue-blanc.png';
 import IconeWhatsapp from '../ui/IconeWhatsapp.astro';
 import SelecteurLangue from './entete/SelecteurLangue.astro';
@@ -81,7 +83,17 @@ const lienMenu = (lien: LienMenu) => ('page' in lien ? route(lien.page, lang) : 
       <span class="pied__legal">
         <a href={route('mentionsLegales', lang)}>{t.legal.mentions}</a>
         <a href={route('confidentialite', lang)}>{t.legal.confidentialite}</a>
-        <button type="button" class="pied__cookies" data-cookies-gerer>{t.legal.cookies}</button>
+        <button
+          type="button"
+          class="pied__cookies"
+          data-mesure
+          data-cle={ga4.cle}
+          data-id={ga4.id}
+          data-desactiver={t.legal.desactiverMesure}
+          data-reactiver={t.legal.reactiverMesure}
+        >
+          {t.legal.desactiverMesure}
+        </button>
       </span>
     </p>
     <SelecteurLangue lang={lang} alternates={alternates} id="langue-pied" libelle={t.aria.choisirLangue} class="pied__langue" />
@@ -236,3 +248,62 @@ const lienMenu = (lien: LienMenu) => ('page' in lien ? route(lien.page, lang) : 
     }
   }
 </style>
+
+<script>
+  // Opposition à Google Analytics : le refus est gardé dans localStorage et lu par l'en-tête de
+  // BaseLayout, qui ne charge alors plus GA4. « Réactiver » efface le refus et recharge GA4.
+  const bouton = document.querySelector<HTMLButtonElement>('[data-mesure]');
+  if (bouton) {
+    const cle = bouton.dataset.cle ?? 'mb-consentement';
+    const id = bouton.dataset.id ?? '';
+    const w = window as unknown as Record<string, unknown> & {
+      mbChargerGA?: () => void;
+      gtag?: (...args: unknown[]) => void;
+      mbGA?: boolean;
+    };
+    const refuse = () => {
+      try {
+        return JSON.parse(localStorage.getItem(cle) || 'null')?.choix === 'refuse';
+      } catch {
+        return false;
+      }
+    };
+    const effacerCookiesGA = () => {
+      const hote = location.hostname;
+      const domaines = ['', hote, `.${hote}`, `.${hote.split('.').slice(-2).join('.')}`];
+      document.cookie.split(';').forEach((c) => {
+        const nom = c.split('=')[0].trim();
+        if (!/^_ga(_|$)/.test(nom)) return;
+        domaines.forEach((d) => {
+          document.cookie = `${nom}=; path=/; max-age=0${d ? `; domain=${d}` : ''}`;
+        });
+      });
+    };
+    const afficher = () => {
+      bouton.textContent = (refuse() ? bouton.dataset.reactiver : bouton.dataset.desactiver) ?? '';
+    };
+    bouton.addEventListener('click', () => {
+      if (refuse()) {
+        try {
+          localStorage.removeItem(cle);
+        } catch {
+          /* stockage indisponible */
+        }
+        w[`ga-disable-${id}`] = false;
+        if (w.mbGA) w.gtag?.('consent', 'update', { analytics_storage: 'granted' });
+        else w.mbChargerGA?.();
+      } else {
+        try {
+          localStorage.setItem(cle, JSON.stringify({ choix: 'refuse', date: Date.now() }));
+        } catch {
+          /* stockage indisponible : l'opposition ne vaut que pour cette page */
+        }
+        w[`ga-disable-${id}`] = true;
+        w.gtag?.('consent', 'update', { analytics_storage: 'denied' });
+        effacerCookiesGA();
+      }
+      afficher();
+    });
+    afficher();
+  }
+</script>

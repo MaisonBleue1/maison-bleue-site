@@ -6,18 +6,21 @@ import type { Lang } from '../../i18n/config';
 // (wmremove-transformed) n'est pas reprise : droits à vérifier.
 export const seo: Record<Lang, { title: string; description: string }> = {
   fr: {
-    title: 'Maison Bleue | Gestion locative clé en main au Costa Rica',
+    // Titre et description FR fournis par Sasha le 2026-12-16.
+    title: 'Maison Bleue | Property manager et locations de vacances au Costa Rica',
     description:
-      'Conciergerie française au Costa Rica. Gestion locative clé en main à Sámara, Nosara, Tamarindo : Airbnb, accueil, entretien, reporting.',
+      'Property manager à Sámara : gestion locative clé en main pour les propriétaires, villas et locations de vacances d’exception pour les voyageurs.',
   },
   en: {
-    title: 'Maison Bleue - Turnkey Property Management in Costa Rica',
+    // Traduction du titre et de la description FR (2026-12-16).
+    title: 'Maison Bleue | Property Manager & Vacation Rentals in Costa Rica',
     description:
-      'French concierge service in Costa Rica. We manage your villa on Airbnb and Booking.com: listings, guest welcome, maintenance and reporting. Let us handle everything.',
+      'Property manager in Sámara: turnkey rental management for homeowners, and exceptional villas and vacation rentals for travelers.',
   },
   es: {
-    title: 'Maison Bleue - Gestión de Propiedades Llave en Mano en Costa Rica',
+    // Traducción del título y la descripción FR (2026-12-16).
+    title: 'Maison Bleue | Gestión de propiedades y alquileres vacacionales en Costa Rica',
     description:
-      'Conserje francés en Costa Rica. Gestionamos tu villa en Airbnb y Booking.com: anuncios, bienvenida, mantenimiento e informes. Nosotros nos encargamos de todo.',
+      'Administración de propiedades en Sámara: gestión de alquileres llave en mano para propietarios, y villas y alquileres vacacionales excepcionales para viajeros.',
   },
 };

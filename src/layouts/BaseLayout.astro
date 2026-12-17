@@ -8,7 +8,6 @@ import { lodgify } from '../content/lodgify';
 import { getImage } from 'astro:assets';
 import ogDefaut from '../assets/og/og-maison-bleue.jpg';
 import { ga4 } from '../content/consentement';
-import BandeauCookies from '../components/sections/BandeauCookies.astro';
 
 interface Props {
   lang: Lang;
@@ -113,10 +112,9 @@ const ogAlt = ogImageAlt ?? (ogImage ? title : textesOg[lang]);
     </script>
 
     <!--
-      Consentement et Google Analytics 4 (2026-12-16, voir content/consentement.ts). GA4 ne se charge
-      qu'après « Accepter » (choix gardé 6 mois) et seulement sur le domaine de production. Sans choix
-      valable, html.consentement-attente affiche le bandeau (BandeauCookies). Consent Mode v2 : stockage
-      publicitaire toujours refusé, mesure d'audience accordée.
+      Google Analytics 4 (2026-12-16, voir content/consentement.ts). Sans bandeau (demande de Martin) :
+      chargé pour tous sur le domaine de production, sauf opposition enregistrée par le bouton du pied de
+      page. Consent Mode v2 : stockage publicitaire toujours refusé, mesure d'audience accordée.
     -->
     <script is:inline define:vars={{ ga4 }}>
       (function () {
@@ -137,14 +135,15 @@ const ogAlt = ogImageAlt ?? (ogImage ? title : textesOg[lang]);
           s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga4.id;
           document.head.appendChild(s);
         };
+        // Chargé pour tous, sauf si le visiteur s'y est opposé (bouton du pied de page).
         try {
           var choix = JSON.parse(localStorage.getItem(ga4.cle) || 'null');
-          if (choix && Date.now() - choix.date < ga4.dureeJours * 864e5) {
-            if (choix.choix === 'accepte') window.mbChargerGA();
+          if (choix && choix.choix === 'refuse') {
+            window['ga-disable-' + ga4.id] = true;
             return;
           }
         } catch (e) {}
-        document.documentElement.classList.add('consentement-attente');
+        window.mbChargerGA();
       })();
     </script>
 
@@ -179,7 +178,6 @@ const ogAlt = ogImageAlt ?? (ogImage ? title : textesOg[lang]);
     <!-- Retour d'un formulaire envoyé sans JavaScript (/api/contact/ redirige vers #envoi-ok ou #envoi-erreur). -->
     <p id="envoi-ok" class="avis-envoi" role="status">{textesContact[lang].succes} <a href="#">{ui[lang].close}</a></p>
     <p id="envoi-erreur" class="avis-envoi avis-envoi--erreur" role="alert">{textesContact[lang].erreur} <a href="#">{ui[lang].close}</a></p>
-    <BandeauCookies lang={lang} />
     <script>
       // Animations d'entrée (voir global.css, [data-entree]) : déclenchées une seule fois,
       // quand l'élément entre à l'écran. Y compris dans une popup, à son ouverture.
