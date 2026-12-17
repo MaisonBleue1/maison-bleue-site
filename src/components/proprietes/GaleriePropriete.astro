@@ -1,0 +1,453 @@
+---
+// Galerie d'une fiche : mosaïque façon Airbnb (2026-12-07 : grande photo + 4 vignettes, bouton « toutes les photos »), agrandissement au clic dans un <dialog> modal
+// (Échap, focus piégé et rendu par le navigateur ; flèches gauche / droite pour naviguer ;
+// le focus revient sur la photo cliquée à la fermeture). Sous la photo, une bande de miniatures
+// cliquables remplace le compteur « 3 sur 24 » (demande de Sasha du 2026-12-07) ; le compteur reste
+// pour les lecteurs d'écran.
+// Tant que `photos` est vide : un seul emplacement « Photo à venir », au ratio de la photo principale.
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import type { Photo } from '../../content/proprietes';
+import { fiche } from '../../content/proprietes/fiche';
+import EmplacementPhoto from './EmplacementPhoto.astro';
+import { remplir, sourceImage } from './outils';
+
+interface Props {
+  lang: Lang;
+  nom: string;
+  photos: Photo[];
+}
+const { lang, nom, photos } = Astro.props;
+const t = fiche[lang].galerie;
+const total = photos.length;
+const vignettes = photos.slice(1, 5);
+const id = 'galerie-agrandie';
+---
+
+<div class:list={['galerie', `galerie--${Math.min(total, 5)}`]} data-galerie>
+  {
+    total === 0 ? (
+      <EmplacementPhoto lang={lang} ratio="16 / 10" taille="m" class="galerie__attente" />
+    ) : (
+      <>
+        <div class="galerie__mosaique">
+          <button
+            type="button"
+            class="galerie__case galerie__case--principale"
+            data-ouvrir-photo="0"
+            aria-haspopup="dialog"
+            aria-controls={id}
+            aria-label={remplir(t.agrandir, { n: 1, total })}
+          >
+            <Image
+              {...sourceImage(photos[0])}
+              alt={photos[0].alt[lang]}
+              widths={[640, 960, 1280]}
+              sizes="(max-width: 767px) calc(100vw - 40px), 50vw"
+              loading="eager"
+              class="galerie__image"
+            />
+          </button>
+          {vignettes.map((photo, i) => (
+            <button
+              type="button"
+              class="galerie__case galerie__case--vignette"
+              data-ouvrir-photo={i + 1}
+              aria-haspopup="dialog"
+              aria-controls={id}
+              aria-label={remplir(t.agrandir, { n: i + 2, total })}
+            >
+              <Image {...sourceImage(photo)} alt={photo.alt[lang]} widths={[320, 480, 640]} sizes="25vw" class="galerie__image" />
+            </button>
+          ))}
+        </div>
+        {total > 1 && (
+          <button
+            type="button"
+            class="galerie__toutes"
+            data-ouvrir-photo="0"
+            aria-haspopup="dialog"
+            aria-controls={id}
+            aria-label={`${t.toutes} (${total})`}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M1 1h4v4H1zM6 1h4v4H6zM11 1h4v4h-4zM1 6h4v4H1zM6 6h4v4H6zM11 6h4v4h-4zM1 11h4v4H1zM6 11h4v4H6zM11 11h4v4h-4z" fill="currentColor" />
+            </svg>
+            <span class="galerie__toutes-libelle">{t.toutes}</span>
+            <span class="galerie__total">{total}</span>
+          </button>
+        )}
+
+        <dialog class="galerie__dialog" id={id} aria-label={remplir(t.aria, { nom })} data-galerie-dialog>
+          <div class="galerie__scene">
+            {photos.map((photo, i) => (
+              <figure class="galerie__figure" data-photo={i} hidden={i !== 0}>
+                <Image {...sourceImage(photo)} alt={photo.alt[lang]} widths={[960, 1600, 2200]} sizes="92vw" loading="lazy" class="galerie__grande" />
+              </figure>
+            ))}
+          </div>
+          <p class="visually-hidden" aria-live="polite" data-compteur data-modele={t.compteur}>
+            {remplir(t.compteur, { n: 1, total })}
+          </p>
+          {total > 1 && (
+            <div class="galerie__miniatures" role="group" aria-label={t.miniatures}>
+              {photos.map((photo, i) => (
+                <button
+                  type="button"
+                  class="galerie__miniature"
+                  data-miniature={i}
+                  aria-label={remplir(t.voir, { n: i + 1, total })}
+                  aria-current={i === 0 ? 'true' : undefined}
+                >
+                  <Image {...sourceImage(photo)} alt="" widths={[96, 192]} sizes="96px" loading="lazy" class="galerie__miniature-image" />
+                </button>
+              ))}
+            </div>
+          )}
+          {total > 1 && (
+            <>
+              <button type="button" class="galerie__nav galerie__nav--prec" aria-label={t.precedente} data-photo-prec>
+                <span aria-hidden="true">←</span>
+              </button>
+              <button type="button" class="galerie__nav galerie__nav--suiv" aria-label={t.suivante} data-photo-suiv>
+                <span aria-hidden="true">→</span>
+              </button>
+            </>
+          )}
+          <button type="button" class="galerie__fermer" aria-label={t.fermer} data-photo-fermer autofocus>
+            <svg viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+              <path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </dialog>
+      </>
+    )
+  }
+</div>
+
+<style>
+  /* Mosaïque façon Airbnb : grande photo à gauche (moitié de la largeur), 4 vignettes en 2 × 2,
+     angles arrondis sur l'ensemble seulement. Moins de 5 photos : grille simplifiée. */
+  .galerie {
+    --galerie-hauteur: clamp(320px, 34vw, 520px); /* mise en page */
+    position: relative;
+  }
+  .galerie :global(.galerie__attente) {
+    height: var(--galerie-hauteur);
+    aspect-ratio: auto;
+    border-radius: var(--radius-moyen);
+  }
+  .galerie__mosaique {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    height: var(--galerie-hauteur);
+    border-radius: var(--radius-moyen);
+    overflow: hidden;
+  }
+  .galerie__case {
+    position: relative;
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+  .galerie__case--principale {
+    grid-row: 1 / -1;
+  }
+  .galerie--1 .galerie__mosaique {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+  .galerie--2 .galerie__mosaique,
+  .galerie--3 .galerie__mosaique {
+    grid-template-columns: 2fr 1fr;
+  }
+  .galerie--2 .galerie__case--vignette {
+    grid-row: 1 / -1;
+  }
+  .galerie--4 .galerie__mosaique {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+  .galerie--4 .galerie__case--vignette:last-child {
+    grid-column: 2 / -1;
+  }
+  .galerie__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition:
+      transform var(--motion-duree-lente) var(--motion-courbe),
+      filter var(--motion-duree) var(--motion-courbe);
+  }
+  .galerie__toutes {
+    position: absolute;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    border: var(--border-fin) solid var(--color-brand-marine);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-brand-blanc);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-brand-marine);
+    transition: background-color var(--motion-duree) var(--motion-courbe);
+  }
+  .galerie__toutes svg {
+    width: 14px;
+    height: 14px;
+  }
+  .galerie__total {
+    display: none;
+  }
+  @media (hover: hover) {
+    .galerie__case:hover .galerie__image {
+      filter: brightness(0.88);
+    }
+    .galerie__toutes:hover {
+      background-color: var(--color-brand-gris-bleu);
+    }
+  }
+
+  /* Agrandissement */
+  .galerie__dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: var(--space-8) var(--space-8) var(--space-7);
+    border: 0;
+    background-color: var(--color-brand-nuit-3);
+    color: var(--color-text-inverse);
+  }
+  .galerie__dialog[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .galerie__dialog::backdrop {
+    background-color: var(--color-brand-nuit-3);
+  }
+  .galerie__scene {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    place-items: center;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+  .galerie__figure {
+    display: contents;
+  }
+  .galerie__figure[hidden] {
+    display: none;
+  }
+  .galerie__grande {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    border-radius: var(--radius-petit);
+    object-fit: contain;
+  }
+  /* Bande de miniatures : défile horizontalement si elle dépasse, centrée sinon (marges auto). */
+  .galerie__miniatures {
+    display: flex;
+    gap: var(--space-2);
+    max-width: 100%;
+    padding: var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .galerie__miniatures::-webkit-scrollbar {
+    display: none;
+  }
+  .galerie__miniature:first-child {
+    margin-inline-start: auto;
+  }
+  .galerie__miniature:last-child {
+    margin-inline-end: auto;
+  }
+  .galerie__miniature {
+    flex: 0 0 auto;
+    width: 88px; /* TOKEN MANQUANT : taille des miniatures */
+    height: 60px;
+    overflow: hidden;
+    border-radius: var(--radius-xs);
+    opacity: 0.5;
+    cursor: pointer;
+    transition: opacity var(--motion-duree) var(--motion-courbe);
+  }
+  .galerie__miniature[aria-current='true'] {
+    opacity: 1;
+    outline: 2px solid var(--color-brand-blanc);
+    outline-offset: 2px;
+  }
+  .galerie__miniature:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .galerie__miniature-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .galerie__nav,
+  .galerie__fermer {
+    position: absolute;
+    display: grid;
+    place-content: center;
+    width: 48px; /* cible tactile confortable */
+    height: 48px;
+    border: var(--border-fin) solid color-mix(in srgb, var(--color-brand-blanc) 30%, transparent);
+    border-radius: var(--radius-pilule);
+    font-size: var(--font-size-corps);
+    color: var(--color-text-inverse);
+    transition:
+      background-color var(--motion-duree) var(--motion-courbe),
+      border-color var(--motion-duree) var(--motion-courbe);
+  }
+  .galerie__nav {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .galerie__nav--prec {
+    left: var(--space-5);
+  }
+  .galerie__nav--suiv {
+    right: var(--space-5);
+  }
+  .galerie__fermer {
+    top: var(--space-5);
+    right: var(--space-5);
+  }
+  .galerie__fermer svg {
+    width: 18px; /* même icône que les popups de l'accueil */
+    height: 18px;
+  }
+  @media (hover: hover) {
+    .galerie__nav:hover,
+    .galerie__fermer:hover {
+      border-color: var(--color-brand-ciel);
+      background-color: var(--color-brand-nuit-2);
+    }
+    .galerie__miniature:hover {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .galerie :global(.galerie__attente) {
+      height: auto;
+      aspect-ratio: 4 / 3;
+    }
+    /* Mobile : une seule photo pleine largeur, le bouton ouvre toutes les autres. */
+    .galerie__mosaique {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr;
+      height: auto;
+      aspect-ratio: 4 / 3;
+    }
+    .galerie__case--vignette {
+      display: none;
+    }
+    .galerie__toutes {
+      right: var(--space-3);
+      bottom: var(--space-3);
+      min-height: 40px;
+      padding: 0 var(--space-3);
+      border-color: transparent;
+      background-color: color-mix(in srgb, var(--color-brand-nuit) 72%, transparent);
+      color: var(--color-text-inverse);
+      font-size: var(--font-size-legal);
+    }
+    .galerie__toutes-libelle {
+      display: none;
+    }
+    .galerie__total {
+      display: inline;
+    }
+    .galerie__dialog {
+      padding: var(--space-8) var(--space-4) var(--space-6);
+    }
+    /* Mobile : la bande de miniatures occupe le bas, les flèches passent sur les côtés de la photo. */
+    .galerie__nav {
+      width: 40px;
+      height: 40px;
+      background-color: color-mix(in srgb, var(--color-brand-nuit) 60%, transparent);
+    }
+    .galerie__miniature {
+      width: 64px;
+      height: 44px;
+    }
+    .galerie__nav--prec {
+      left: var(--space-4);
+    }
+    .galerie__nav--suiv {
+      right: var(--space-4);
+    }
+    .galerie__fermer {
+      top: var(--space-4);
+      right: var(--space-4);
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-galerie]').forEach((galerie) => {
+    const dialog = galerie.querySelector<HTMLDialogElement>('[data-galerie-dialog]');
+    if (!dialog) return;
+    const figures = [...dialog.querySelectorAll<HTMLElement>('[data-photo]')];
+    const compteur = dialog.querySelector<HTMLElement>('[data-compteur]');
+    const miniatures = [...dialog.querySelectorAll<HTMLButtonElement>('[data-miniature]')];
+    const reduit = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const modele = compteur?.dataset.modele ?? '{n} / {total}';
+    let courant = 0;
+    let declencheur: HTMLElement | null = null;
+
+    const afficher = (index: number) => {
+      courant = (index + figures.length) % figures.length;
+      figures.forEach((f, i) => (f.hidden = i !== courant));
+      if (compteur) compteur.textContent = modele.replace('{n}', String(courant + 1)).replace('{total}', String(figures.length));
+      miniatures.forEach((m, i) => {
+        if (i === courant) m.setAttribute('aria-current', 'true');
+        else m.removeAttribute('aria-current');
+      });
+      // La miniature active reste visible dans la bande (pas d'animation à l'ouverture ni si réduit).
+      miniatures[courant]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: dialog.open && !reduit.matches ? 'smooth' : 'auto' });
+    };
+    miniatures.forEach((m, i) => m.addEventListener('click', () => afficher(i)));
+
+    galerie.querySelectorAll<HTMLElement>('[data-ouvrir-photo]').forEach((bouton) => {
+      bouton.addEventListener('click', () => {
+        declencheur = bouton;
+        dialog.showModal();
+        afficher(Number(bouton.dataset.ouvrirPhoto ?? 0));
+      });
+    });
+    dialog.querySelector('[data-photo-prec]')?.addEventListener('click', () => afficher(courant - 1));
+    dialog.querySelector('[data-photo-suiv]')?.addEventListener('click', () => afficher(courant + 1));
+    dialog.querySelector('[data-photo-fermer]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') afficher(courant - 1);
+      if (e.key === 'ArrowRight') afficher(courant + 1);
+    });
+    // Clic sur le fond (hors photo et boutons) : ferme.
+    dialog.addEventListener('click', (e) => {
+      const cible = e.target as HTMLElement;
+      if (cible === dialog || cible.classList.contains('galerie__scene')) dialog.close();
+    });
+    dialog.addEventListener('close', () => declencheur?.focus());
+  });
+</script>

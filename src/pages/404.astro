@@ -1,0 +1,60 @@
+---
+// Page 404 (2026-12-16). Vercel la sert pour toute adresse inconnue, quelle que soit la langue : le
+// message est donc en français, puis en anglais et en espagnol, avec un lien vers l'accueil de chacune.
+// Les anciennes adresses du WordPress sont redirigées (vercel.json) avant d'arriver ici.
+import ProprietesLayout from '../layouts/ProprietesLayout.astro';
+import EntetePage from '../components/proprietes/EntetePage.astro';
+import Bouton from '../components/ui/Bouton.astro';
+import { route } from '../i18n/routes';
+
+const alternates = { fr: '/', en: '/en/', es: '/es/' };
+const autres = [
+  { lang: 'en', texte: 'This page does not exist or has moved.', lien: 'Back to the home page', href: route('accueil', 'en') },
+  { lang: 'es', texte: 'Esta página no existe o ha cambiado de dirección.', lien: 'Volver a la página de inicio', href: route('accueil', 'es') },
+] as const;
+---
+
+<ProprietesLayout lang="fr" title="Page introuvable | Maison Bleue" description="Cette page n’existe pas ou a changé d’adresse." alternates={alternates} noindex hreflangs={['fr']}>
+  <EntetePage surtitre="Erreur 404" titre={[{ texte: 'Page ' }, { texte: 'introuvable', accent: true }]} intro={['Cette page n’existe pas ou a changé d’adresse.']} />
+  <section class="introuvable">
+    <div class="introuvable__actions">
+      <Bouton href={route('accueil', 'fr')}>Retour à l’accueil</Bouton>
+      <Bouton href={route('vacances', 'fr')} variante="bleu">Nos locations</Bouton>
+      <Bouton href={route('blog', 'fr')} variante="bleu">Le blog</Bouton>
+    </div>
+    <ul class="introuvable__langues">
+      {autres.map((a) => (
+        <li lang={a.lang}>{a.texte} <a href={a.href}>{a.lien}</a></li>
+      ))}
+    </ul>
+  </section>
+</ProprietesLayout>
+
+<style>
+  .introuvable {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: var(--space-section-y) 24px 0;
+    text-align: center;
+    font-family: var(--font-family-texte);
+    color: var(--color-brand-marine);
+  }
+  .introuvable__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+  }
+  .introuvable__langues {
+    list-style: none;
+    margin: 48px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .introuvable__langues a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

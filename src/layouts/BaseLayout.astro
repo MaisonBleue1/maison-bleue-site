@@ -1,0 +1,165 @@
+---
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/global.css';
+import { htmlLang, langs, localize, ui, type Lang } from '../i18n/config';
+import { contact as textesContact } from '../content/accueil/contact';
+import { lodgify } from '../content/lodgify';
+import { getImage } from 'astro:assets';
+import ogDefaut from '../assets/og/og-maison-bleue.jpg';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Chemin français de la page ("/"…) quand les 3 langues partagent le même chemin préfixé. */
+  path?: string;
+  /** Chemins complets de la page dans chaque langue, quand ils sont traduits (prioritaire sur `path`). */
+  alternates?: Record<Lang, string>;
+  /** Image de partage (Open Graph) : photo du logement, etc. Recadrée en 1200 × 630 au build. Par défaut,
+   *  la piscine du Domaine avec le logo (assets/og/og-maison-bleue.jpg). */
+  ogImage?: ImageMetadata | string;
+  /** Texte alternatif de l'image de partage. */
+  ogImageAlt?: string;
+  /** Type Open Graph : « article » pour les articles du blog. */
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  /** Langues où la page existe vraiment (liens hreflang) ; par défaut les 3. Articles non traduits. */
+  hreflangs?: readonly Lang[];
+}
+
+const { lang, title, description, path = '/', alternates, ogImage, ogImageAlt, ogType = 'website', noindex = false, hreflangs = langs } = Astro.props;
+// Version d'aperçu envoyée au client (npm run build:apercu) : toutes les pages en noindex, pour que
+// Google n'indexe pas la copie sur vercel.app. Ne jamais l'utiliser pour la mise en ligne finale.
+const apercu = import.meta.env.APERCU === '1';
+const textesOg: Record<Lang, string> = {
+  fr: 'Logo Maison Bleue sur la piscine à débordement de Casa Suave, face à l’océan, à Sámara',
+  en: 'Maison Bleue logo over the Casa Suave infinity pool, overlooking the ocean in Sámara',
+  es: 'Logo de Maison Bleue sobre la piscina infinita de Casa Suave, frente al océano en Sámara',
+};
+const site = Astro.site ?? new URL('https://maisonbleuecr.com');
+const chemin = (l: Lang) => (alternates ? alternates[l] : localize(path, l));
+const canonical = new URL(chemin(lang), site).href;
+// Image de partage : 1200 × 630 (format demandé par Facebook, LinkedIn, WhatsApp), recadrée au centre.
+// Une photo distante illisible au build ne doit pas casser la page : on garde l'image par défaut.
+const imageOg = async (src: ImageMetadata | string) =>
+  getImage({ src, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 80 });
+const og = new URL((await imageOg(ogImage ?? ogDefaut).catch(() => imageOg(ogDefaut))).src, site).href;
+const ogAlt = ogImageAlt ?? (ogImage ? title : textesOg[lang]);
+---
+
+<!doctype html>
+<html lang={htmlLang[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {(noindex || apercu) && <meta name="robots" content="noindex" />}
+    {hreflangs.length > 1 && hreflangs.map((l) => <link rel="alternate" hreflang={htmlLang[l]} href={new URL(chemin(l), site).href} />)}
+    {hreflangs.length > 1 && <link rel="alternate" hreflang="x-default" href={new URL(chemin(hreflangs.includes('fr') ? 'fr' : hreflangs[0]), site).href} />}
+    <!--
+      Langue automatique (2026-12-11, demande de Sasha). À la première visite seulement, on lit les langues
+      préférées du navigateur (navigator.languages : réglage du navigateur, ou de l'appareil par défaut) :
+      espagnol → version ES, anglais → EN, français → FR, toute autre langue → EN. Si la page existe dans
+      cette langue (liens hreflang ci-dessus), on y va aussitôt, avant l'affichage. Le choix est retenu
+      (localStorage « mb-langue ») : plus aucune redirection ensuite, et un clic dans le sélecteur de
+      langue remplace ce choix. Jamais de redirection pour les robots (Google doit voir chaque langue).
+    -->
+    <script is:inline>
+      (function () {
+        try {
+          var CLE = 'mb-langue';
+          var DISPO = ['fr', 'en', 'es'];
+          var PAR_DEFAUT = 'en';
+          document.addEventListener('click', function (e) {
+            var a = e.target && e.target.closest && e.target.closest('a.langue__lien[hreflang]');
+            if (a) localStorage.setItem(CLE, a.getAttribute('hreflang').slice(0, 2));
+          });
+          if (localStorage.getItem(CLE)) return;
+          if (/bot|crawl|spider|slurp|facebookexternalhit|lighthouse|headless|preview/i.test(navigator.userAgent)) return;
+          var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+          var voulue = PAR_DEFAUT;
+          for (var i = 0; i < prefs.length; i++) {
+            var code = String(prefs[i]).slice(0, 2).toLowerCase();
+            if (DISPO.indexOf(code) !== -1) { voulue = code; break; }
+          }
+          localStorage.setItem(CLE, voulue);
+          if (voulue === document.documentElement.lang.slice(0, 2)) return;
+          var lien = document.querySelector('link[rel="alternate"][hreflang^="' + voulue + '"]');
+          if (!lien) return;
+          // Chemin seul : le lien pointe vers le domaine final, la redirection reste sur le site visité.
+          location.replace(new URL(lien.href).pathname + location.search + location.hash);
+        } catch (e) {}
+      })();
+    </script>
+
+    <!--
+      Devise : dollars pour tout le monde (2026-12-14, décision de Sasha : « on ne veut pas d'euro sur le
+      site » ; du 2026-12-12 au 2026-12-14, euros pour les visiteurs européens). Pose html[data-devise] et
+      le cookie « _ldgfy_c6y » que lit l'encadré de réservation Lodgify (sa devise et celle de la page de
+      paiement), au cas où un visiteur aurait gardé l'euro d'une visite précédente ; efface ce choix ancien.
+    -->
+    <script is:inline define:vars={{ idsLodgify: lodgify.idDevise }}>
+      try {
+        localStorage.removeItem('mb-devise');
+        document.documentElement.dataset.devise = 'USD';
+        document.cookie = '_ldgfy_c6y=' + idsLodgify.USD + '; path=/; max-age=31536000; SameSite=Lax';
+      } catch (e) {}
+    </script>
+
+    <meta property="og:site_name" content="Maison Bleue" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={htmlLang[lang].replace('-', '_')} />
+    {hreflangs.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={htmlLang[l].replace('-', '_')} />)}
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={og} />
+
+    <!-- Favicon : la maison bleue du logo (reprise de l'ancien site), générée depuis assets/wordpress/image-16-2.png. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#171f3a" />
+    <link rel="preload" href="/fonts/PPEditorialOld-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">{ui[lang].skip}</a>
+    <slot />
+    <!-- Retour d'un formulaire envoyé sans JavaScript (/api/contact/ redirige vers #envoi-ok ou #envoi-erreur). -->
+    <p id="envoi-ok" class="avis-envoi" role="status">{textesContact[lang].succes} <a href="#">{ui[lang].close}</a></p>
+    <p id="envoi-erreur" class="avis-envoi avis-envoi--erreur" role="alert">{textesContact[lang].erreur} <a href="#">{ui[lang].close}</a></p>
+    <script>
+      // Animations d'entrée (voir global.css, [data-entree]) : déclenchées une seule fois,
+      // quand l'élément entre à l'écran. Y compris dans une popup, à son ouverture.
+      const elements = document.querySelectorAll<HTMLElement>('[data-entree]');
+      if (!('IntersectionObserver' in window)) {
+        elements.forEach((el) => el.classList.add('est-entre'));
+      } else {
+        const observateur = new IntersectionObserver(
+          (entrees) => {
+            for (const entree of entrees) {
+              if (!entree.isIntersecting) continue;
+              entree.target.classList.add('est-entre');
+              observateur.unobserve(entree.target);
+            }
+          },
+          { threshold: 0 },
+        );
+        elements.forEach((el) => observateur.observe(el));
+      }
+    </script>
+  </body>
+</html>

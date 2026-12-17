@@ -1,0 +1,52 @@
+---
+// Emplacement photo, utilisé tant que `photos` est vide (photos demandées à Martin le 2026-12-02).
+// Bloc sobre aux couleurs de la marque : aplat ardoise, vague crème, mention « Photo à venir ».
+// Ratio fixe (pas de saut de mise en page quand la vraie photo arrivera au même ratio).
+import type { Lang } from '../../i18n/config';
+import { carte } from '../../content/proprietes/carte';
+import Vague from '../ui/Vague.astro';
+
+interface Props {
+  lang: Lang;
+  /** Ratio CSS, ex. '3 / 2' (cartes) ou '16 / 10' (galerie). */
+  ratio?: string;
+  /** Taille de la vague et du texte : 's' dans une carte, 'm' dans la galerie. */
+  taille?: 's' | 'm';
+  class?: string;
+}
+const { lang, ratio = '3 / 2', taille = 's', class: className } = Astro.props;
+---
+
+<div class:list={['emplacement', `emplacement--${taille}`, className]} style={`--emplacement-ratio:${ratio}`}>
+  <Vague largeur={taille === 'm' ? 59 : 40} couleur="var(--color-brand-creme-2)" />
+  <span class="emplacement__texte">{carte[lang].photoAVenir}</span>
+</div>
+
+<style>
+  .emplacement {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    width: 100%;
+    aspect-ratio: var(--emplacement-ratio);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-brand-ardoise);
+    color: var(--color-brand-gris-bleu);
+  }
+  .emplacement__texte {
+    font-size: var(--font-size-micro);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-legal);
+    letter-spacing: var(--font-letter-spacing-micro);
+    text-transform: uppercase;
+  }
+  .emplacement--m {
+    gap: var(--space-4);
+    border-radius: var(--radius-carte);
+  }
+  .emplacement--m .emplacement__texte {
+    font-size: var(--font-size-legal);
+  }
+</style>

@@ -1,0 +1,87 @@
+---
+// Bouton pilule du site actuel. Valeurs relevées sur maisonbleuecr.com (voir Web/releve/releve-design.md).
+//   ciel  : fond #7fa8e0, texte blanc (« En savoir plus », « Nous contacter », « Guide du propriétaire »)
+//   bleu  : fond #557aac, texte blanc (« En savoir plus » des sections sombres, « Télécharger l'e-book ! »)
+//   creme : fond #fff9e6, texte #353535 (« Contactez nous » de l'en-tête)
+// taille m : 14,4 px, padding 15 × 25 px. taille s : 11,52 px, padding 15 px (boutons de l'en-tête).
+import type { HTMLAttributes } from 'astro/types';
+
+type Variante = 'ciel' | 'bleu' | 'creme';
+type Props = {
+  variante?: Variante;
+  taille?: 'm' | 's';
+  href?: string;
+} & Omit<HTMLAttributes<'a'> & HTMLAttributes<'button'>, 'href'>;
+
+const { variante = 'ciel', taille = 'm', href, class: className, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'button';
+---
+
+<Tag
+  href={href}
+  type={href ? undefined : ((rest as HTMLAttributes<'button'>).type ?? 'button')}
+  class:list={['bouton', `bouton--${variante}`, `bouton--${taille}`, className]}
+  {...rest}
+>
+  <slot />
+</Tag>
+
+<style>
+  .bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    border-radius: var(--radius-pilule);
+    font-family: var(--font-family-texte);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    transition:
+      background-color var(--motion-duree) var(--motion-courbe),
+      color var(--motion-duree) var(--motion-courbe),
+      transform var(--motion-duree) var(--motion-courbe);
+  }
+  .bouton:active {
+    transform: scale(0.97);
+  }
+  .bouton--m {
+    padding: 15px 25px;
+    font-size: var(--font-size-corps-s);
+  }
+  .bouton--s {
+    padding: 15px;
+    font-size: var(--font-size-bouton-s);
+  }
+  /* Le site actuel passe les boutons à 0,8 rem (12,8 px) en mobile */
+  @media (max-width: 767px) {
+    .bouton--m {
+      font-size: var(--font-size-bouton-mobile);
+    }
+  }
+  .bouton--ciel {
+    background-color: var(--color-brand-ciel);
+    color: var(--color-brand-blanc);
+  }
+  .bouton--bleu {
+    background-color: var(--color-brand-bleu);
+    color: var(--color-brand-blanc);
+  }
+  .bouton--creme {
+    background-color: var(--color-brand-creme);
+    color: var(--color-brand-anthracite);
+  }
+  @media (hover: hover) {
+    .bouton--ciel:hover {
+      background-color: var(--color-brand-bleu);
+    }
+    .bouton--bleu:hover {
+      background-color: var(--color-brand-ciel);
+    }
+    .bouton--creme:hover {
+      background-color: var(--color-brand-blanc);
+    }
+  }
+</style>

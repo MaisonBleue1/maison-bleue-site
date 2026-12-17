@@ -1,0 +1,13 @@
+---
+// Fiches du catalogue « vacances » qui vivent sur notre site (ficheSurSite : Casa Iscaja). Les autres
+// logements de vacances renvoient au portail Lodgify. Chemin traduit : src/i18n/routes.ts.
+import FichePropriete from '../../components/pages/FichePropriete.astro';
+import { cheminsStatiques } from '../../components/proprietes/outils';
+import type { Propriete } from '../../content/proprietes';
+
+export const getStaticPaths = () => cheminsStatiques('vacances');
+
+const { propriete } = Astro.props as { propriete: Propriete };
+---
+
+<FichePropriete lang="fr" propriete={propriete} />

@@ -1,0 +1,136 @@
+---
+// Carte d'un article dans la liste du blog. Les articles migrés n'ont pas d'image : carte typographique
+// (catégorie, titre, extrait, date et temps de lecture). Toute la carte est cliquable (lien étiré du titre).
+import { htmlLang, type Lang } from '../../i18n/config';
+import { routeArticle } from '../../i18n/routes';
+import { dateLisible, tempsLecture, type Article } from '../../content/blog';
+import { textesBlog } from '../../content/blog/textes';
+
+interface Props {
+  lang: Lang;
+  article: Article;
+  /** Niveau du titre (h2 dans la liste, h3 sous un titre de section). */
+  titre?: 'h2' | 'h3';
+  /** Langue du contenu, si elle diffère de celle de la page (article pas encore traduit). */
+  langueArticle?: Lang;
+}
+const { lang, article: a, titre: Titre = 'h2', langueArticle = lang } = Astro.props;
+const l = langueArticle;
+const t = textesBlog[lang];
+---
+
+<article class="carte-article" lang={l !== lang ? htmlLang[l] : undefined}>
+  {a.categorie && <p class="carte-article__categorie">{a.categorie.nom[l]}</p>}
+  <Titre class="carte-article__titre">
+    <a class="carte-article__lien" href={routeArticle(l, a.slug)} hreflang={l !== lang ? htmlLang[l] : undefined}>{a.titre[l]}</a>
+  </Titre>
+  {a.extrait[l] && <p class="carte-article__extrait">{a.extrait[l]}</p>}
+  <p class="carte-article__meta">
+    <time datetime={a.date} lang={l !== lang ? htmlLang[lang] : undefined}>{dateLisible(a.date, lang)}</time>
+    <span aria-hidden="true">·</span>
+    <span lang={l !== lang ? htmlLang[lang] : undefined}>{t.lecture(tempsLecture(a.corps[l]))}</span>
+  </p>
+  <span class="carte-article__lire" aria-hidden="true" lang={l !== lang ? htmlLang[lang] : undefined}>{t.lire}</span>
+</article>
+
+<style>
+  .carte-article {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    height: 100%;
+    padding: var(--space-6);
+    border: var(--border-fin) solid var(--color-brand-gris-bleu);
+    border-radius: var(--radius-moyen);
+    background-color: var(--color-brand-blanc);
+    color: var(--color-text-corps);
+    transition:
+      transform var(--motion-duree) var(--motion-courbe),
+      box-shadow var(--motion-duree) var(--motion-courbe),
+      border-color var(--motion-duree) var(--motion-courbe);
+  }
+  .carte-article__categorie {
+    align-self: flex-start;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pilule);
+    background-color: var(--color-surface-sombre); /* bleu nuit, texte blanc (2026-12-09) */
+    font-size: var(--font-size-micro);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-inverse);
+  }
+  .carte-article__titre {
+    padding-top: var(--space-1);
+    font-family: var(--font-family-titre);
+    font-size: 24px; /* TOKEN MANQUANT : titre de carte d'article (entre titre-service et titre-carte) */
+    font-weight: var(--font-weight-regular);
+    line-height: 1.2;
+    letter-spacing: var(--font-letter-spacing-titre);
+    color: var(--color-text-titre);
+    text-wrap: pretty;
+  }
+  .carte-article__lien::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .carte-article__lien:focus-visible {
+    outline: none;
+  }
+  .carte-article:has(.carte-article__lien:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  .carte-article__extrait {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-brand-ardoise);
+  }
+  .carte-article__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: auto;
+    padding-top: var(--space-3);
+    font-size: var(--font-size-legal);
+    line-height: var(--font-line-height-legal);
+    color: var(--color-brand-bleu);
+  }
+  .carte-article__lire {
+    display: inline-flex;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: var(--border-fin) solid var(--color-brand-gris-bleu);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-titre);
+  }
+  @media (hover: hover) {
+    .carte-article:hover {
+      transform: translateY(-4px);
+      border-color: var(--color-brand-ciel);
+      box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--color-brand-nuit) 45%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .carte-article {
+      transition: none;
+    }
+  }
+  @media (max-width: 767px) {
+    .carte-article {
+      padding: var(--space-5);
+    }
+    .carte-article__titre {
+      font-size: 21px; /* TOKEN MANQUANT : titre de carte d'article, mobile */
+    }
+  }
+</style>

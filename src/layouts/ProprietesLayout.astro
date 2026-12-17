@@ -1,0 +1,55 @@
+---
+// Cadre commun des pages de catalogue et des fiches : en-tête du site (ancres vers l'accueil,
+// sélecteur de langue vers la même page traduite), pied de page, popup du guide (ouverte par le
+// bouton « Guide du propriétaire » de l'en-tête) et bouton WhatsApp flottant.
+// La popup d'estimation (destinée aux propriétaires) reste propre à l'accueil.
+import BaseLayout from './BaseLayout.astro';
+import type { Lang } from '../i18n/config';
+import type { RouteCle } from '../i18n/routes';
+import Entete from '../components/sections/Entete.astro';
+import PiedDePage from '../components/sections/PiedDePage.astro';
+import PopupEbook from '../components/sections/PopupEbook.astro';
+import WhatsappFlottant from '../components/sections/WhatsappFlottant.astro';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  alternates: Record<Lang, string>;
+  noindex?: boolean;
+  rubrique?: RouteCle;
+  pageRubrique?: boolean;
+  contactLocal?: boolean;
+  /** En-tête du site bleu nuit dès le haut de page (fiches). */
+  enteteOpaque?: boolean;
+  /** Données structurées (JSON-LD), un ou plusieurs objets. */
+  jsonLd?: object[];
+  /** Langues où la page existe vraiment (voir BaseLayout). */
+  hreflangs?: readonly Lang[];
+  /** Image de partage et type Open Graph (voir BaseLayout). */
+  ogImage?: ImageMetadata | string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article';
+}
+const { lang, title, description, alternates, noindex, rubrique, pageRubrique, contactLocal, enteteOpaque, jsonLd = [], hreflangs, ogImage, ogImageAlt, ogType } = Astro.props;
+---
+
+<BaseLayout lang={lang} title={title} description={description} alternates={alternates} noindex={noindex} hreflangs={hreflangs} ogImage={ogImage} ogImageAlt={ogImageAlt} ogType={ogType}>
+  <Fragment slot="head">
+    {jsonLd.map((donnees) => <script type="application/ld+json" set:html={JSON.stringify(donnees)} />)}
+  </Fragment>
+  <Entete lang={lang} alternates={alternates} rubrique={rubrique} pageRubrique={pageRubrique} contactLocal={contactLocal} opaque={enteteOpaque} />
+  <main id="contenu" class="page-proprietes">
+    <slot />
+  </main>
+  <PiedDePage lang={lang} alternates={alternates} />
+  <PopupEbook lang={lang} />
+  <WhatsappFlottant lang={lang} />
+</BaseLayout>
+
+<style>
+  /* Espace avant le pied de page (comme la FAQ, dernière section de l'accueil). */
+  .page-proprietes {
+    padding-bottom: var(--space-section-y);
+  }
+</style>

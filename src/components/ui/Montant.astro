@@ -1,0 +1,13 @@
+---
+// Montant dans les deux devises du site : les deux versions sont dans le HTML, le CSS global n'en montre
+// qu'une selon html[data-devise] (réglé par le script de BaseLayout ; dollars sans JavaScript).
+import { devises } from '../../content/lodgify';
+import type { TexteParDevise } from '../../content/devises';
+
+interface Props {
+  valeurs: TexteParDevise;
+}
+const { valeurs } = Astro.props;
+---
+
+{devises.map((d) => <span data-devise-montant={d}>{valeurs[d]}</span>)}

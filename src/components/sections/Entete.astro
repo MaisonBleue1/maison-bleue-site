@@ -1,0 +1,536 @@
+---
+// En-tête flottant (modèle Elementor 45) + menu mobile (modèle Elementor 5870).
+// Pilule à 96 % de large, arrondie en bas, transparente sur le hero puis bleu nuit au défilement
+// (classe .est-defile posée à 120 px, retirée sous 40 px, comme le snippet du site actuel).
+// Menu à gauche, logo au centre, langue + « Contactez nous » + « Guide du propriétaire » à droite.
+// En dessous de 1400 px (1180 px avant l'ajout de « Nos locations », 2026-12-02) : drapeau à gauche, logo, bouton menu à droite qui ouvre un <dialog>
+// latéral (70 vw, depuis la droite).
+// Contrat popup ebook : le bouton « Guide du propriétaire » porte data-ouvrir-ebook (voir PopupEbook).
+// L'en-tête est en position fixe : le hero compense avec sa marge haute (52,4 px / 34 px relevés).
+// Autres pages (catalogues, fiches) : passer `alternates` (chemins de la page dans les 3 langues).
+// Les ancres du menu (#services…) pointent alors vers l'accueil de la langue (/#services, /en/#services),
+// le sélecteur de langue mène à la même page dans l'autre langue, et « Nos locations » est marqué
+// actif sur les pages de catalogue (`rubrique`). `contactLocal` : la page a sa propre section #contact.
+import { Image } from 'astro:assets';
+import { localize, type Lang } from '../../i18n/config';
+import { route, type RouteCle } from '../../i18n/routes';
+import { entete, type LienMenu } from '../../content/accueil/entete';
+import Bouton from '../ui/Bouton.astro';
+import SelecteurLangue from './entete/SelecteurLangue.astro';
+import logo from '../../assets/logo-maison-bleue-blanc.png';
+import iconeGuide from './entete/icone-guide.svg?raw';
+
+interface Props {
+  lang: Lang;
+  /** Chemins de la page courante dans les 3 langues ; absent sur l'accueil. */
+  alternates?: Record<Lang, string>;
+  /** Rubrique du menu à marquer comme active (ex. 'vacances' sur les pages de catalogue). */
+  rubrique?: RouteCle;
+  /** Page courante = page de la rubrique (aria-current="page" sur son lien). */
+  pageRubrique?: boolean;
+  /** La page a sa propre section #contact (fiches, catalogue longue durée vide). */
+  contactLocal?: boolean;
+  /** Bleu nuit compact dès le haut de page (fiches sans bandeau sombre en tête, 2026-12-07). */
+  opaque?: boolean;
+}
+const { lang, alternates, rubrique, pageRubrique = false, contactLocal = false, opaque = false } = Astro.props;
+const t = entete[lang];
+const accueil = localize('/', lang);
+const surAccueil = alternates === undefined;
+/** Ancre telle quelle sur l'accueil, préfixée par l'accueil de la langue ailleurs. */
+const ancre = (h: `#${string}`) => (surAccueil ? h : `${accueil}${h}`);
+const lienMenu = (lien: LienMenu) => ('page' in lien ? route(lien.page, lang) : ancre(lien.href));
+const estRubrique = (lien: LienMenu) => 'page' in lien && lien.page === rubrique;
+const contactHref = contactLocal ? t.contact.href : ancre(t.contact.href);
+---
+
+<header class:list={['entete', { 'est-defile': opaque }]} data-entete data-opaque={opaque ? '' : undefined}>
+  <div class="entete__barre">
+    <nav class="entete__nav" aria-label={t.aria.navigation}>
+      <ul class="entete__menu">
+        {
+          t.menu.map((lien) => (
+            <li>
+              <a
+                class:list={['entete__lien', { 'est-actif': estRubrique(lien) }]}
+                href={lienMenu(lien)}
+                data-ancre={'href' in lien && surAccueil ? '' : undefined}
+                aria-current={estRubrique(lien) && pageRubrique ? 'page' : undefined}
+              >
+                {lien.libelle}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <SelecteurLangue lang={lang} alternates={alternates} id="langue-entete-mobile" libelle={t.aria.choisirLangue} class="entete__langue-mobile" />
+
+    <a class="entete__logo" href={accueil}>
+      <Image
+        src={logo}
+        alt={t.logoAlt}
+        widths={[106, 129, 180, 212, 258, 360]}
+        sizes="(max-width: 1400px) 106px, (max-width: 1440px) 129px, 180px"
+        loading="eager"
+        fetchpriority="high"
+        class="entete__logo-img"
+      />
+    </a>
+
+    <div class="entete__actions">
+      <SelecteurLangue lang={lang} alternates={alternates} id="langue-entete" libelle={t.aria.choisirLangue} class="entete__langue" />
+      <Bouton variante="creme" taille="s" href={contactHref}>{t.contact.libelle}</Bouton>
+      <Bouton
+        variante="ciel"
+        taille="s"
+        class="entete__guide"
+        data-ouvrir-ebook
+        aria-haspopup="dialog"
+        aria-controls="popup-ebook"
+      >
+        <span class="entete__icone" aria-hidden="true" set:html={iconeGuide} />
+        {t.guide}
+      </Bouton>
+    </div>
+
+    <button
+      class="entete__burger"
+      type="button"
+      aria-expanded="false"
+      aria-controls="menu-mobile"
+      aria-label={t.aria.ouvrirMenu}
+      data-ouvrir-menu
+    >
+      <svg viewBox="0 0 800 800" fill="none" aria-hidden="true" focusable="false">
+        <path
+          d="M400 566.667H633.333M166.667 400H633.333M166.667 233.333H633.333"
+          stroke="currentColor"
+          stroke-width="66.6667"
+          stroke-linecap="round"
+          stroke-linejoin="round"></path>
+      </svg>
+    </button>
+  </div>
+
+  <dialog class="menu-mobile" id="menu-mobile" aria-label={t.aria.menuMobile} data-menu-mobile>
+    <button class="menu-mobile__fermer" type="button" aria-label={t.aria.fermerMenu} data-fermer-menu>
+      <svg viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+        <path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+      </svg>
+    </button>
+    <div class="menu-mobile__contenu">
+      <a class="menu-mobile__logo" href={accueil} data-fermer-menu>
+        <Image src={logo} alt={t.logoAlt} widths={[93, 186]} sizes="93px" class="menu-mobile__logo-img" />
+      </a>
+      <nav aria-label={t.aria.navigation}>
+        <ul class="menu-mobile__liste">
+          {
+            t.menu.map((lien) => (
+              <li>
+                <a
+                  class:list={['menu-mobile__lien', { 'est-actif': estRubrique(lien) }]}
+                  href={lienMenu(lien)}
+                  aria-current={estRubrique(lien) && pageRubrique ? 'page' : undefined}
+                  data-fermer-menu
+                >
+                  {lien.libelle}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <SelecteurLangue lang={lang} alternates={alternates} id="langue-menu-mobile" libelle={t.aria.choisirLangue} class="menu-mobile__langue" />
+      <hr class="menu-mobile__filet" />
+      <Bouton variante="creme" href={contactHref} class="menu-mobile__contact" data-fermer-menu>{t.contact.libelle}</Bouton>
+    </div>
+  </dialog>
+</header>
+
+<style>
+  .entete {
+    /* Valeurs relevées sur le site actuel (réglées en vw dans Elementor, mesurées à 1440 et 390 px). */
+    --entete-haut: 50.4px; /* TOKEN MANQUANT : marge haute de l'en-tête (3,5 vw) */
+    --entete-haut-defile: 5.76px; /* TOKEN MANQUANT : marges haute et basse au défilement (0,4 vw) */
+    --entete-retrait: 10px; /* TOKEN MANQUANT : retrait intérieur des 3 groupes (Elementor) */
+    --entete-rangee: 102.8px; /* TOKEN MANQUANT : hauteur de la rangée logo / boutons */
+    --entete-logo: 129px; /* largeur du logo (mise en page) */
+    --entete-burger-marge: 21.3px; /* TOKEN MANQUANT : retrait droit du bouton menu (7 vw − marge de cible) */
+    --entete-burger-haut: 12px; /* TOKEN MANQUANT : décalage haut du bouton menu dans la rangée */
+    --entete-burger-icone: 32px; /* TOKEN MANQUANT : icône du bouton menu (2 rem) */
+    --entete-survol: var(--color-brand-gris-menu);
+    --entete-actif: var(--color-brand-ciel-gris);
+    --entete-duree-entree: 2s; /* TOKEN MANQUANT : glissement d'entrée « animated-slow » d'Elementor */
+    --cible-min: 44px; /* TOKEN MANQUANT : cible tactile minimale */
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .entete__barre {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: minmax(var(--entete-rangee), auto);
+    align-items: center;
+    width: var(--layout-bloc-sombre);
+    margin-inline: auto;
+    padding: var(--entete-haut) calc(var(--space-entete) + var(--entete-retrait)) var(--space-6);
+    border-radius: 0 0 var(--radius-carte) var(--radius-carte);
+    background-color: transparent;
+    transition:
+      padding var(--motion-duree) ease,
+      background-color var(--motion-duree) ease;
+    animation: entete-entree var(--entete-duree-entree) ease both;
+  }
+  .entete.est-defile .entete__barre {
+    padding-block: var(--entete-haut-defile);
+    background-color: var(--color-surface-sombre);
+  }
+
+  /* Menu desktop */
+  .entete__nav {
+    grid-column: 1;
+    justify-self: start;
+    /* Le premier libellé garde sa position relevée (retrait de 16 − 14,4 = 1,6 px). */
+    margin-inline-start: calc(var(--space-3) * -1 + var(--space-1));
+  }
+  .entete__menu {
+    display: flex;
+  }
+  .entete__lien {
+    display: flex;
+    align-items: center;
+    min-height: var(--cible-min);
+    /* 12 px de part et d'autre (16 px sur le site actuel) : le menu (Nos locations, Nos services,
+       L'équipe, Blog depuis le 2026-12-09) doit tenir à gauche du logo centré, dès 1401 px, en 3 langues. */
+    padding: var(--space-2) calc(var(--space-2) + var(--space-1));
+    border-radius: var(--radius-xs);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-corps-s);
+    letter-spacing: var(--font-letter-spacing-menu);
+    color: var(--color-text-inverse);
+    white-space: nowrap;
+    transition: color var(--motion-duree) ease;
+  }
+  .entete__lien.est-actif {
+    color: var(--entete-actif);
+  }
+  @media (hover: hover) {
+    .entete__lien:hover {
+      color: var(--entete-survol);
+    }
+  }
+
+  /* Logo */
+  .entete__logo {
+    grid-column: 2;
+    display: block;
+    border-radius: var(--radius-xs);
+  }
+  .entete__logo-img {
+    width: var(--entete-logo);
+    height: auto;
+    transform-origin: center;
+    transition: transform var(--motion-duree) ease;
+  }
+  .entete.est-defile .entete__logo-img,
+  .entete.est-defile .entete__barre :global(.langue__drapeau) {
+    transform: scale(0.75);
+  }
+
+  /* Langue + boutons */
+  .entete__actions {
+    grid-column: 3;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .entete__actions :global(.entete__langue) {
+    margin-inline-end: var(--space-1);
+  }
+  .entete__actions :global(.entete__guide) {
+    gap: calc(var(--space-1) + 1px); /* 5 px relevés */
+  }
+  .entete__icone {
+    display: block;
+    width: var(--font-size-bouton-s);
+    line-height: 0;
+  }
+  .entete__icone :global(svg) {
+    width: 100%;
+    height: auto;
+  }
+
+  /* Éléments mobiles, masqués en desktop */
+  .entete__barre :global(.entete__langue-mobile),
+  .entete__burger {
+    display: none;
+  }
+  .entete__burger {
+    grid-column: 3;
+    justify-self: end;
+    align-self: start;
+    align-items: center;
+    justify-content: center;
+    width: var(--cible-min);
+    height: var(--cible-min);
+    margin-block-start: var(--entete-burger-haut);
+    margin-inline-end: var(--entete-burger-marge);
+    border-radius: var(--radius-xs);
+    color: var(--color-text-inverse);
+  }
+  .entete__burger svg {
+    width: var(--entete-burger-icone);
+    height: var(--entete-burger-icone);
+  }
+
+  /* Grands écrans (2026-12-09) : comme sur le site actuel, réglé en vw dans Elementor, logo, menu,
+     boutons et position de la nav suivent la largeur au-delà de 1440 px (logo 8,95 vw, boutons 0,8 vw). */
+  @media (min-width: 1441px) {
+    .entete {
+      --entete-logo: min(8.95vw, 180px);
+      /* Nav un peu plus basse, comme sur WP : haut du logo à 45 px + 1,25 vw (63 px à 1440, 69 px à 1920),
+         rangée calée sur la hauteur du logo (ratio 0,605) + 24,8 px. */
+      --entete-haut: calc(32.6px + 1.25vw);
+      --entete-rangee: calc(var(--entete-logo) * 0.605 + 24.8px);
+    }
+    .entete__lien {
+      font-size: min(1.111vw, 17px); /* 16 px à 1440 px, comme le site actuel */
+    }
+    .entete__actions :global(.bouton) {
+      font-size: min(0.8vw, 15.36px);
+    }
+    .entete__icone {
+      width: min(0.8vw, 15.36px);
+    }
+  }
+
+  @keyframes entete-entree {
+    from {
+      transform: translate3d(0, -100%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  /* Tablette et mobile : burger (sur le site actuel, dès 1024 px ; ici dès 1400 px car les tailles
+     sont fixes et le menu complet, à 4 entrées depuis l'ajout de « Nos locations », ne tient plus
+     en dessous sans décentrer le logo). */
+  @media (max-width: 1400px) {
+    .entete__nav,
+    .entete__actions {
+      display: none;
+    }
+    .entete__barre :global(.entete__langue-mobile) {
+      display: block;
+      grid-column: 1;
+      grid-row: 1;
+      justify-self: start;
+    }
+    .entete__burger {
+      display: flex;
+    }
+    .entete {
+      --entete-logo: 106px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .entete {
+      --entete-haut: 39px; /* TOKEN MANQUANT : 10 vw à 390 px */
+      --entete-haut-defile: 11.7px; /* TOKEN MANQUANT : 3 vw à 390 px */
+      --entete-rangee: 73px; /* TOKEN MANQUANT : hauteur de la rangée mobile */
+    }
+    .entete__barre {
+      width: 100%;
+      padding: var(--entete-haut) var(--entete-retrait) 0;
+    }
+    .entete.est-defile .entete__barre {
+      padding: var(--entete-haut-defile) calc(var(--entete-haut-defile) + var(--entete-retrait));
+    }
+  }
+
+  /* Menu mobile (modèle 5870) : panneau bleu nuit de 70 vw qui entre par la droite */
+  .menu-mobile {
+    --menu-police: 16px; /* TOKEN MANQUANT : liens du menu mobile (16 px aussi en mobile) */
+    --menu-interligne: 20px; /* TOKEN MANQUANT */
+    --menu-lien-marge: 13px; /* TOKEN MANQUANT : marge verticale d'un lien */
+    --menu-gap: 20px; /* TOKEN MANQUANT : espacement des blocs */
+    --menu-marge-droite: 15%; /* 15 % de la largeur du panneau */
+    --menu-marge-verticale: 34.8px; /* TOKEN MANQUANT */
+    --menu-logo: 93px; /* largeur du logo (mise en page) */
+    --menu-langue-haut: 30.5px; /* TOKEN MANQUANT : position du drapeau dans le bloc langue */
+    --menu-langue-hauteur: 146px; /* TOKEN MANQUANT : hauteur du bloc langue */
+    --menu-filet-marge: 15px; /* TOKEN MANQUANT */
+    --menu-voile: rgb(0 0 0 / 80%); /* TOKEN MANQUANT : voile derrière le panneau */
+    --menu-ombre: 2px 8px 23px 3px rgb(0 0 0 / 20%); /* TOKEN MANQUANT : ombre des popups Elementor */
+    --menu-duree-entree: 1.2s; /* TOKEN MANQUANT : entrée « fadeInRight » du modèle 5870 */
+    --cible-min: 44px; /* TOKEN MANQUANT : cible tactile minimale */
+    pointer-events: auto;
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 70vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-carte) 0 0 var(--radius-carte);
+    background-color: var(--color-surface-sombre);
+    box-shadow: var(--menu-ombre);
+    color: var(--color-text-inverse);
+    overflow-y: auto;
+  }
+  .menu-mobile[open] {
+    animation: menu-entree var(--menu-duree-entree) ease both;
+  }
+  .menu-mobile::backdrop {
+    background-color: var(--menu-voile);
+  }
+  .menu-mobile__fermer {
+    position: absolute;
+    top: 3.3%;
+    right: 6.6%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--cible-min);
+    height: var(--cible-min);
+    border-radius: var(--radius-xs);
+    color: var(--color-text-inverse);
+  }
+  .menu-mobile__fermer svg {
+    width: calc(var(--space-4) + var(--space-1) / 2); /* 18 px, comme l'icône Elementor */
+    height: auto;
+  }
+  .menu-mobile__contenu {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--menu-gap);
+    min-height: 100%;
+    padding: var(--menu-marge-verticale) var(--menu-marge-droite) var(--menu-marge-verticale) 0;
+  }
+  .menu-mobile__logo {
+    align-self: flex-end;
+    border-radius: var(--radius-xs);
+  }
+  .menu-mobile__logo-img {
+    width: var(--menu-logo);
+    height: auto;
+  }
+  .menu-mobile__lien {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding-block: var(--menu-lien-marge);
+    font-size: var(--menu-police);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--menu-interligne);
+    color: var(--color-text-inverse);
+    transition: color var(--motion-duree) ease;
+  }
+  .menu-mobile__lien.est-actif {
+    color: var(--color-brand-ciel);
+  }
+  @media (hover: hover) {
+    .menu-mobile__lien:hover {
+      color: var(--color-brand-ciel);
+    }
+  }
+  .menu-mobile :global(.menu-mobile__langue) {
+    /* Sur le site actuel, la langue est le dernier élément de la liste du menu : pas d'espacement avant. */
+    margin-block-start: calc(var(--menu-gap) * -1);
+    min-height: var(--menu-langue-hauteur);
+    padding-block-start: var(--menu-langue-haut);
+  }
+  .menu-mobile :global(.menu-mobile__langue .langue__bouton) {
+    width: fit-content;
+  }
+  .menu-mobile__filet {
+    margin: var(--menu-filet-marge) 0;
+    border: 0;
+    border-top: var(--border-fin) solid color-mix(in srgb, var(--color-brand-blanc) 20%, transparent);
+  }
+  .menu-mobile :global(.menu-mobile__contact) {
+    align-self: flex-end;
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-titre);
+  }
+  @keyframes menu-entree {
+    from {
+      opacity: 0;
+      transform: translate3d(100%, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const entete = document.querySelector<HTMLElement>('[data-entete]');
+
+  if (entete) {
+    // Transparent sur le hero, bleu nuit au défilement (seuils du snippet du site actuel : 120 / 40 px).
+    const SEUIL_ON = 120;
+    const SEUIL_OFF = 40;
+    let defile = false;
+    const maj = () => {
+      const y = window.scrollY;
+      if (!defile && y > SEUIL_ON) defile = true;
+      else if (defile && y < SEUIL_OFF) defile = false;
+      entete.classList.toggle('est-defile', defile);
+    };
+    if (entete.dataset.opaque === undefined) {
+      maj();
+      window.addEventListener('scroll', maj, { passive: true });
+    }
+
+    // Lien du menu de la section visible (couleur « active » du menu Elementor).
+    // Seulement les ancres de la page (« #… ») : ailleurs que sur l'accueil, elles mènent à l'accueil.
+    const liens = [...entete.querySelectorAll<HTMLAnchorElement>('[data-ancre]')].filter((l) =>
+      (l.getAttribute('href') ?? '').startsWith('#'),
+    );
+    const sections = liens
+      .map((lien) => document.querySelector<HTMLElement>(lien.getAttribute('href') ?? ''))
+      .filter((s): s is HTMLElement => s !== null);
+    if ('IntersectionObserver' in window && sections.length) {
+      const observateur = new IntersectionObserver(
+        (entrees) => {
+          entrees.forEach((entree) => {
+            const lien = liens.find((l) => l.getAttribute('href') === `#${entree.target.id}`);
+            lien?.classList.toggle('est-actif', entree.isIntersecting);
+          });
+        },
+        { rootMargin: '-45% 0px -50% 0px' },
+      );
+      sections.forEach((s) => observateur.observe(s));
+    }
+
+    // Menu mobile : <dialog> modal (Échap, focus piégé et rendu par le navigateur).
+    const menu = entete.querySelector<HTMLDialogElement>('[data-menu-mobile]');
+    const ouvrir = entete.querySelector<HTMLButtonElement>('[data-ouvrir-menu]');
+    if (menu && ouvrir) {
+      ouvrir.addEventListener('click', () => {
+        menu.showModal();
+        ouvrir.setAttribute('aria-expanded', 'true');
+      });
+      menu.addEventListener('close', () => ouvrir.setAttribute('aria-expanded', 'false'));
+      menu.querySelectorAll('[data-fermer-menu]').forEach((el) => el.addEventListener('click', () => menu.close()));
+      // Clic sur le voile : ferme.
+      menu.addEventListener('click', (e) => {
+        if (e.target === menu) menu.close();
+      });
+    }
+  }
+</script>

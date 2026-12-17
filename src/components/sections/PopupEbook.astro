@@ -1,0 +1,456 @@
+---
+// Popup du guide (modèle Elementor 3929, formulaire 1b78ac7), en <dialog> natif.
+//
+// CONTRAT D'OUVERTURE : tout élément portant l'attribut `data-ouvrir-ebook` ouvre la popup au clic
+// (bouton de préférence ; sur un lien, la navigation est annulée). Ajouter aussi
+// aria-haspopup="dialog" (et aria-controls="popup-ebook") sur le déclencheur.
+// Utilisé par l'en-tête (« Guide du propriétaire ») et la section Guide (« Télécharger l'e-book ! »).
+//
+// Formulaire : POST vers /api/contact/ (Resend, branché le 2026-12-09 : e-mail à Maison Bleue avec le
+// contact du visiteur), honeypot `site_web`. Remettre data-envoi="simule" sur le <form> pour ne rien envoyer.
+// Succès : deux boutons de téléchargement (PDF FR et EN ; pas de version ES).
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import { ebook } from '../../content/accueil/popups';
+import couverture from '../../assets/accueil/ebook-couverture.png';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = ebook[lang];
+---
+
+<dialog class="ebook" id="popup-ebook" aria-labelledby="ebook-titre" data-popup-ebook>
+  <button type="button" class="ebook__fermer" aria-label={t.fermer} data-ebook-fermer>
+    <svg viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+      <path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+    </svg>
+  </button>
+
+  <div class="ebook__grille">
+    <div class="ebook__visuel">
+      <Image src={couverture} alt="" widths={[237, 294, 474, 588]} sizes="(max-width: 767px) 294px, 237px" class="ebook__image" />
+    </div>
+
+    <div class="ebook__contenu">
+      <h2 class="ebook__titre" id="ebook-titre" data-entree data-entree-delai="200">
+        {t.titre[0]}<br /><span class="ebook__titre-ciel">{t.titre[1]}</span>
+      </h2>
+      <p class="ebook__texte" data-entree data-entree-delai="400">{t.texte}</p>
+
+      <form
+        class="ebook__form"
+        method="post"
+        action="/api/contact/"
+        novalidate
+        data-ebook-form
+        data-erreur-champs={t.erreurChamps}
+        data-erreur-envoi={t.erreurEnvoi}
+      >
+        <input type="hidden" name="formulaire" value="ebook" />
+        <input type="hidden" name="langue" value={lang} />
+        <div class="ebook__piege" aria-hidden="true">
+          <label for="ebook-site-web">Site web</label>
+          <input id="ebook-site-web" name="site_web" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="ebook__champs">
+          {
+            t.champs.map((champ) => (
+              <div class={`ebook__champ ebook__champ--${champ.name}`}>
+                <label class="visually-hidden" for={`ebook-${champ.name}`}>
+                  {champ.libelle}
+                </label>
+                <input
+                  class="ebook__input"
+                  id={`ebook-${champ.name}`}
+                  name={champ.name}
+                  type={champ.type}
+                  placeholder={champ.libelle}
+                  autocomplete={champ.autocomplete}
+                  required={champ.requis}
+                />
+              </div>
+            ))
+          }
+          <button type="submit" class="ebook__envoyer">{t.bouton}</button>
+        </div>
+        <p class="ebook__erreur" role="alert" data-ebook-erreur></p>
+      </form>
+
+      <div class="ebook__succes" hidden tabindex="-1" data-ebook-succes>
+        <p class="ebook__succes-titre">{t.succes.titre}</p>
+        <p class="ebook__texte" data-entree data-entree-delai="400">{t.succes.texte}</p>
+        <ul class="ebook__fichiers">
+          {
+            t.succes.fichiers.map((fichier) => (
+              <li>
+                <a class="ebook__envoyer ebook__fichier" href={fichier.href} hreflang={fichier.langue} download>
+                  {fichier.libelle}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <p class="ebook__mention">{t.mention}</p>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .ebook {
+    /* Valeurs relevées sur le site actuel (modèle 3929) sans token équivalent. */
+    --ebook-largeur: 60vw;
+    --ebook-largeur-min: 720px; /* mise en page : en dessous, la grille deux colonnes ne tient plus */
+    --ebook-marge-y: 80px; /* TOKEN MANQUANT : 5 em */
+    --ebook-marge-x: 48px; /* TOKEN MANQUANT : 3 em */
+    --ebook-fermer-pos: 20px; /* TOKEN MANQUANT */
+    --ebook-visuel: 30.846%; /* largeur de la colonne image */
+    --ebook-titre: var(--font-size-h2-moyen);
+    --ebook-titre-ligne: 41.6px; /* TOKEN MANQUANT : 2,6 rem */
+    --ebook-titre-espace: 0.32px; /* TOKEN MANQUANT : 0,02 rem */
+    --ebook-gap: var(--space-3);
+    --ebook-form-haut: var(--space-6);
+    --ebook-champ-hauteur: 40px; /* TOKEN MANQUANT : hauteur des champs Elementor « sm » */
+    --ebook-champ-ligne: 20.16px; /* TOKEN MANQUANT */
+    --ebook-champ-fond: var(--color-brand-champ);
+    --ebook-mention: 8px; /* TOKEN MANQUANT : 0,5 rem */
+    --ebook-mention-ligne: 12px; /* TOKEN MANQUANT */
+    --ebook-mention-espace: 0.24px; /* TOKEN MANQUANT */
+    --ebook-ombre: 2px 8px 23px 3px rgb(0 0 0 / 20%); /* TOKEN MANQUANT : ombre des popups Elementor */
+    --ebook-duree: 500ms; /* TOKEN MANQUANT : fadeIn de la popup */
+    --ebook-duree-lente: 2s; /* TOKEN MANQUANT : « animated-slow » d'Elementor */
+    --cible-min: 44px; /* TOKEN MANQUANT : cible tactile minimale */
+    width: max(var(--ebook-largeur), var(--ebook-largeur-min));
+    max-width: 100%;
+    max-height: 100dvh;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-carte);
+    background-color: var(--color-surface-sombre);
+    box-shadow: var(--ebook-ombre);
+    color: var(--color-text-inverse);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Le site actuel n'assombrit pas la page derrière la popup. */
+  .ebook::backdrop {
+    background-color: transparent;
+  }
+  .ebook[open] {
+    animation: ebook-apparait var(--ebook-duree) ease both;
+  }
+
+  .ebook__fermer {
+    position: absolute;
+    top: var(--ebook-fermer-pos);
+    right: var(--ebook-fermer-pos);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--cible-min);
+    height: var(--cible-min);
+    border-radius: var(--radius-xs);
+    color: var(--color-text-inverse);
+  }
+  .ebook__fermer svg {
+    width: calc(var(--space-4) + var(--space-1) / 2); /* 18 px, comme l'icône Elementor */
+    height: auto;
+  }
+
+  .ebook__grille {
+    display: flex;
+    gap: var(--space-6);
+    padding: var(--ebook-marge-y) var(--ebook-marge-x);
+  }
+  .ebook__visuel {
+    flex: 0 0 var(--ebook-visuel);
+    overflow: hidden;
+    border-radius: var(--radius-petit);
+  }
+  .ebook__image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .ebook__contenu {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--ebook-gap);
+    min-width: 0;
+  }
+  .ebook[open] .ebook__visuel,
+  .ebook[open] .ebook__contenu {
+    animation: ebook-apparait var(--ebook-duree-lente) ease both;
+  }
+
+  .ebook__titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--ebook-titre);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--ebook-titre-ligne);
+    letter-spacing: var(--ebook-titre-espace);
+    color: var(--color-text-inverse);
+  }
+  .ebook__titre-ciel {
+    color: var(--color-text-accent);
+  }
+  .ebook__texte {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    letter-spacing: var(--font-letter-spacing-corps-s);
+  }
+  .ebook[open] .ebook__titre {
+    animation: ebook-monte var(--ebook-duree-lente) ease 200ms both;
+  }
+  .ebook[open] .ebook__contenu > .ebook__texte {
+    animation: ebook-monte var(--ebook-duree-lente) ease 400ms both;
+  }
+  .ebook[open] .ebook__form {
+    animation: ebook-apparait var(--ebook-duree-lente) ease 300ms both;
+  }
+
+  /* Formulaire */
+  .ebook__form {
+    padding-block-start: var(--ebook-form-haut);
+  }
+  .ebook__piege {
+    position: absolute;
+    left: -9999em;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .ebook__champs {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .ebook__champ--nom,
+  .ebook__champ--prenom {
+    grid-column: span 5;
+  }
+  .ebook__champ--email {
+    grid-column: span 6;
+  }
+  .ebook__champ--telephone {
+    grid-column: span 4;
+  }
+  .ebook__input {
+    width: 100%;
+    min-height: var(--ebook-champ-hauteur);
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-fin) solid var(--color-brand-nuit);
+    border-radius: var(--radius-xs);
+    background-color: var(--ebook-champ-fond);
+    font-family: var(--font-family-texte);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-light);
+    line-height: var(--ebook-champ-ligne);
+    color: var(--color-brand-nuit);
+  }
+  .ebook__input:focus-visible {
+    outline-offset: var(--space-1);
+  }
+  .ebook__input[aria-invalid='true'] {
+    outline: 2px solid var(--color-brand-ciel);
+    outline-offset: var(--space-1);
+  }
+  .ebook__envoyer {
+    position: relative;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--ebook-champ-hauteur);
+    padding: 0 var(--space-5);
+    border: var(--border-fin) solid var(--color-brand-blanc);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-brand-ciel);
+    font-family: var(--font-family-texte);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--color-brand-blanc);
+    transition: background-color var(--motion-duree) ease;
+  }
+  /* Cible de 44 px (le bouton mesure 40 px). */
+  .ebook__envoyer::before {
+    content: '';
+    position: absolute;
+    inset: calc((100% - var(--cible-min)) / 2) 0;
+  }
+  @media (hover: hover) {
+    .ebook__envoyer:hover {
+      background-color: transparent;
+    }
+  }
+  .ebook__erreur:empty {
+    margin: 0;
+  }
+  .ebook__erreur {
+    margin-block-start: var(--space-3);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-brand-creme);
+  }
+
+  /* Message de succès */
+  .ebook__succes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block-start: var(--ebook-form-haut);
+  }
+  .ebook__succes[hidden] {
+    display: none;
+  }
+  .ebook__succes:focus {
+    outline: none;
+  }
+  .ebook__succes-titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-surtitre);
+    line-height: var(--font-line-height-surtitre);
+    color: var(--color-text-accent);
+  }
+  .ebook__fichiers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-4);
+  }
+
+  .ebook__mention {
+    font-size: var(--ebook-mention);
+    line-height: var(--ebook-mention-ligne);
+    letter-spacing: var(--ebook-mention-espace);
+    text-align: center;
+  }
+
+  @keyframes ebook-apparait {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ebook-monte {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 100%, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .ebook {
+      --ebook-marge-y: 48px; /* TOKEN MANQUANT : 3 em */
+      --ebook-titre: 19.5px; /* TOKEN MANQUANT : 5 vw à 390 px */
+      --ebook-titre-ligne: 24px; /* TOKEN MANQUANT : 1,5 rem */
+      --ebook-gap: 3.9px; /* TOKEN MANQUANT : 1 vw à 390 px */
+      --ebook-form-haut: 7.8px; /* TOKEN MANQUANT : 2 vw à 390 px */
+      width: 100%;
+    }
+    .ebook__grille {
+      flex-direction: column;
+      gap: 0;
+    }
+    .ebook__visuel {
+      flex: none;
+      height: 20vh;
+    }
+    .ebook__champs > .ebook__champ {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-popup-ebook]');
+
+  if (dialog) {
+    // Ouverture depuis n'importe quel élément [data-ouvrir-ebook] (délégation : marche aussi pour
+    // les éléments ajoutés plus tard).
+    document.addEventListener('click', (e) => {
+      const declencheur = (e.target as Element | null)?.closest('[data-ouvrir-ebook]');
+      if (!declencheur) return;
+      e.preventDefault();
+      if (!dialog.open) dialog.showModal();
+    });
+
+    dialog.querySelector('[data-ebook-fermer]')?.addEventListener('click', () => dialog.close());
+    // Clic en dehors de la carte (sur le fond) : ferme.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    const form = dialog.querySelector<HTMLFormElement>('[data-ebook-form]');
+    const erreur = dialog.querySelector<HTMLElement>('[data-ebook-erreur]');
+    const succes = dialog.querySelector<HTMLElement>('[data-ebook-succes]');
+
+    if (form && erreur && succes) {
+      const champs = [...form.querySelectorAll<HTMLInputElement>('.ebook__input')];
+      const montrerSucces = () => {
+        form.hidden = true;
+        succes.hidden = false;
+        succes.focus();
+      };
+      const montrerErreur = (message: string) => {
+        erreur.textContent = message;
+      };
+
+      champs.forEach((champ) =>
+        champ.addEventListener('input', () => {
+          if (champ.checkValidity()) champ.removeAttribute('aria-invalid');
+        }),
+      );
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        montrerErreur('');
+
+        // Honeypot rempli : un robot. On fait comme si tout allait bien, sans rien envoyer.
+        const piege = form.elements.namedItem('site_web') as HTMLInputElement | null;
+        if (piege?.value) return montrerSucces();
+
+        const invalides = champs.filter((champ) => !champ.checkValidity());
+        champs.forEach((champ) => {
+          if (invalides.includes(champ)) champ.setAttribute('aria-invalid', 'true');
+          else champ.removeAttribute('aria-invalid');
+        });
+        if (invalides.length) {
+          montrerErreur(form.dataset.erreurChamps ?? '');
+          invalides[0].focus();
+          return;
+        }
+
+        if (form.dataset.envoi !== 'simule') {
+          try {
+            const reponse = await fetch(form.action, {
+              method: 'POST',
+              body: new FormData(form),
+              headers: { Accept: 'application/json' },
+            });
+            if (!reponse.ok) throw new Error(String(reponse.status));
+          } catch {
+            montrerErreur(form.dataset.erreurEnvoi ?? '');
+            return;
+          }
+        }
+        montrerSucces();
+      });
+    }
+  }
+</script>

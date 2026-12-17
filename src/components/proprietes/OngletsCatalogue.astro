@@ -1,0 +1,99 @@
+---
+// Onglets « Vacances · Longue durée · Partenaires » communs aux trois catalogues.
+// Ce sont de vrais liens vers chaque page (une intention de recherche par page, voir specs/catalogues.md),
+// la page en cours porte aria-current="page". Sélecteur segmenté : pilule gris bleu à filet bleu ciel
+// (habillage des cartes de l'accueil), onglet actif en bleu nuit.
+import type { Lang } from '../../i18n/config';
+import { route } from '../../i18n/routes';
+import { onglets } from '../../content/proprietes/catalogues';
+
+type Cle = 'vacances' | 'longueDuree' | 'partenaires';
+interface Props {
+  lang: Lang;
+  actif: Cle;
+  /** Posés à cheval sur le bord bas de l'en-tête de page (EntetePage avec `chevauchement`). */
+  chevauche?: boolean;
+  class?: string;
+}
+const { lang, actif, chevauche = false, class: className } = Astro.props;
+const t = onglets[lang];
+const cles: Cle[] = ['vacances', 'longueDuree', 'partenaires'];
+---
+
+<nav class:list={['onglets', { 'onglets--chevauche': chevauche }, className]} aria-label={t.aria}>
+  <ul class="onglets__liste" role="list">
+    {
+      cles.map((cle) => (
+        <li>
+          <a class="onglets__lien" href={route(cle, lang)} aria-current={cle === actif ? 'page' : undefined}>
+            {t[cle]}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  .onglets {
+    display: flex;
+    justify-content: center;
+  }
+  .onglets--chevauche {
+    position: relative;
+    z-index: 1;
+    margin-top: -27px; /* moitié de la hauteur des onglets (44 + 2 × 4 + 2 px), voir EntetePage */
+    padding-inline: var(--space-section-x);
+  }
+  .onglets__liste {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-fin) solid var(--color-brand-ciel);
+    border-radius: var(--radius-pilule);
+    background-color: var(--color-brand-gris-bleu);
+  }
+  .onglets__lien {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px; /* cible tactile minimale */
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-pilule);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    letter-spacing: var(--font-letter-spacing-corps-s);
+    color: var(--color-text-titre);
+    white-space: nowrap;
+    transition:
+      background-color var(--motion-duree) var(--motion-courbe),
+      color var(--motion-duree) var(--motion-courbe);
+  }
+  .onglets__lien[aria-current='page'] {
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+  }
+  @media (hover: hover) {
+    .onglets__lien:not([aria-current='page']):hover {
+      background-color: var(--color-brand-blanc);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .onglets--chevauche {
+      padding-inline: calc(5vw + var(--space-4)); /* dans le bloc de 90vw, avec une marge */
+    }
+    .onglets__liste {
+      display: flex;
+      width: 100%;
+    }
+    .onglets__liste li {
+      flex: 1 1 auto;
+    }
+    .onglets__lien {
+      padding: 0 var(--space-2);
+      font-size: var(--font-size-bouton-mobile);
+    }
+  }
+</style>

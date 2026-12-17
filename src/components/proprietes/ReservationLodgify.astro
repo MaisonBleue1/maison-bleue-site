@@ -1,0 +1,550 @@
+---
+// Encadré de réservation Lodgify (« Book Now Box ») d'un logement, dans sa fiche (2026-12-07).
+// Dates, voyageurs, prix en temps réel ; « Réserver » mène au paiement sur le portail Lodgify.
+// Code relevé dans Lodgify → Site web → Widgets externes → Encadré de réservation. Aucune clé côté
+// navigateur.
+// Habillage façon Airbnb (choix de Sasha, 2026-12-07) : prix « à partir de » en tête, champs Arrivée /
+// Départ / Voyageurs groupés dans un bloc bordé avec petites étiquettes, bouton pleine largeur, prix
+// total séparé par un filet. Le widget n'est pas en Shadow DOM : on le restyle en CSS en visant ses
+// attributs data-testid (stables), jamais ses classes générées (css-xxxx, qui changent d'une version
+// à l'autre). Les étiquettes en petites capitales passent par des variables CSS (--etiquette-*).
+// Bloc « Votre séjour » (2026-12-14, demande de Sasha : ne pas retaper dates et voyageurs) : l'encadré
+// Lodgify ne sait pas se préremplir (son état démarre vide, vérifié dans renderBookNowBox.js). Quand
+// l'adresse de la fiche porte ?arrival=AAAAMMJJ&departure=AAAAMMJJ&adults=… (transmis par la page
+// Locations de vacances après « Vos dates »), on affiche à sa place un bloc de même allure : dates,
+// voyageurs, prix exact (/api/devis/) et bouton direct vers la page de paiement Lodgify, dates comprises.
+// « Changer les dates » rend l'encadré Lodgify habituel.
+import type { Lang } from '../../i18n/config';
+import { lodgify, lodgifyLangue } from '../../content/lodgify';
+import { recherche } from '../../content/proprietes/recherche';
+import { reservation } from '../../content/proprietes/reservation';
+import { tauxEurParUsd } from '../../content/lodgifyApi';
+import { htmlLang } from '../../i18n/config';
+
+interface Props {
+  lang: Lang;
+  rentalId: number;
+}
+const { lang, rentalId } = Astro.props;
+const l = recherche[lang];
+const r = reservation[lang];
+const json = (v: { one: string; other: string }) => JSON.stringify(v);
+const tauxEur = await tauxEurParUsd();
+const textesSejour = {
+  ...r.sejour,
+  voyageurs: { one: `{n} ${r.voyageurSingulier}`, other: `{n} ${r.voyageursPluriel}` },
+  prixTotal: r.prixTotal,
+};
+const etiquettes = [
+  `--etiquette-arrivee: ${JSON.stringify(l.datesArrivee)}`,
+  `--etiquette-depart: ${JSON.stringify(l.datesDepart)}`,
+  `--etiquette-voyageurs: ${JSON.stringify(l.voyageursCompteur)}`,
+].join('; ');
+---
+
+{
+  lodgify.websiteId && (
+    <section
+      id="reservation"
+      class="reservation"
+      aria-labelledby="reservation-titre"
+      style={etiquettes}
+      data-reservation
+      data-infobulles={lang === 'en' ? undefined : JSON.stringify(r.infobulles)}
+    >
+      <h2 id="reservation-titre" class="visually-hidden">
+        {r.titre}
+      </h2>
+      <div
+        class="sejour"
+        data-sejour
+        data-logement={rentalId}
+        data-paiement={`https://checkout.lodgify.com/${lodgifyLangue[lang]}/${lodgify.slug}/${rentalId}/reservation`}
+        data-locale={htmlLang[lang]}
+        data-taux-eur={tauxEur ?? undefined}
+        data-textes={JSON.stringify(textesSejour)}
+        hidden
+      >
+        <div class="sejour__champs">
+          <div class="sejour__dates">
+            <p class="sejour__champ"><span class="sejour__etiquette">{l.datesArrivee}</span><span data-sejour-arrivee></span></p>
+            <p class="sejour__champ"><span class="sejour__etiquette">{l.datesDepart}</span><span data-sejour-depart></span></p>
+          </div>
+          <p class="sejour__champ sejour__voyageurs"><span class="sejour__etiquette">{l.voyageursCompteur}</span><span data-sejour-voyageurs></span></p>
+        </div>
+        <a class="sejour__bouton" data-sejour-bouton href="#reservation">{r.sejour.bouton}</a>
+        <p class="sejour__total" data-sejour-total aria-live="polite"></p>
+        <button type="button" class="sejour__changer" data-sejour-changer>{r.sejour.changer}</button>
+      </div>
+      <p class="sejour__indisponible" data-sejour-indisponible hidden>{r.sejour.indisponible}</p>
+      <div
+        id="lodgify-book-now-box"
+        data-rental-id={rentalId}
+        data-website-id={lodgify.websiteId}
+        data-slug={lodgify.slug}
+        data-language-code={lodgifyLangue[lang]}
+        data-new-tab="false"
+        data-version="stable"
+        data-check-in-label={r.ajouterDate}
+        data-check-out-label={r.ajouterDate}
+        data-guests-label={l.voyageursCompteur}
+        data-guests-singular-label={r.voyageurSingulier}
+        data-guests-plural-label={r.voyageursPluriel}
+        data-location-input-label={l.lieu}
+        data-total-price-label={r.prixTotal}
+        data-select-dates-to-see-price-label={r.choisirDates}
+        data-minimum-price-per-night-first-label={r.aPartirDe}
+        data-minimum-price-per-night-second-label={r.parNuit}
+        data-book-button-label={r.bouton}
+        data-guests-breakdown-label={l.voyageursDetail}
+        data-adults-label={json(l.adultes)}
+        data-adults-description={l.adultesDescription}
+        data-children-label={json(l.enfants)}
+        data-children-description={l.enfantsDescription}
+        data-children-not-allowed-label={l.enfantsRefuses}
+        data-infants-label={json(l.bebes)}
+        data-infants-description={l.bebesDescription}
+        data-infants-not-allowed-label={l.bebesRefuses}
+        data-pets-label={json(l.animaux)}
+        data-pets-not-allowed-label={l.animauxRefuses}
+        data-done-label={l.termine}
+      />
+      <script is:inline src="https://app.lodgify.com/book-now-box/stable/renderBookNowBox.js" defer />
+    </section>
+  )
+}
+
+<style>
+  :global(:root) {
+    --ldg-bnb-background: var(--color-brand-blanc);
+    --ldg-bnb-border-radius: var(--radius-petit);
+    --ldg-bnb-box-shadow: none;
+    --ldg-bnb-padding: 0;
+    --ldg-bnb-input-background: var(--color-brand-blanc);
+    --ldg-bnb-button-border-radius: var(--radius-petit);
+    /* Bleu plutôt que ciel : texte blanc lisible sur le bouton (contraste 4,4:1 au lieu de 2,6:1). */
+    --ldg-bnb-color-primary: var(--color-brand-bleu);
+    --ldg-bnb-color-primary-lighter: var(--color-brand-gris-bleu);
+    --ldg-bnb-color-primary-darker: var(--color-brand-marine);
+    --ldg-bnb-color-primary-contrast: var(--color-brand-blanc);
+    --ldg-component-calendar-cell-selection-bg-color: var(--color-brand-bleu);
+    --ldg-component-calendar-cell-selection-color: var(--color-brand-blanc);
+    --ldg-component-calendar-cell-selected-bg-color: var(--color-brand-gris-bleu);
+    --ldg-component-calendar-cell-selected-color: var(--color-brand-marine);
+    --ldg-bnb-font-family: inherit;
+  }
+
+  .reservation {
+    --reservation-filet: var(--color-brand-gris-moyen);
+    --reservation-ombre: 0 6px 20px color-mix(in srgb, var(--color-brand-nuit) 12%, transparent); /* TOKEN MANQUANT : ombre de carte flottante */
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-6);
+    border: var(--border-fin) solid var(--color-brand-gris-clair);
+    border-radius: var(--radius-moyen);
+    background-color: var(--color-brand-blanc);
+    box-shadow: var(--reservation-ombre);
+    color: var(--color-text-titre);
+  }
+
+  /* Le widget : plus de cadre propre, ses blocs empilés dans l'ordre d'Airbnb */
+  .reservation :global(#lodgify-book-now-box) {
+    width: 100%;
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box']) {
+    gap: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  /* 1. Prix « à partir de » en tête */
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box'] > div:has(> [data-testid='book-now-box.minimum-price-per-night.text'])) {
+    order: -1;
+    margin: 0 0 var(--space-5);
+    padding: 0;
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.minimum-price-per-night.text']) {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-service);
+    line-height: var(--font-line-height-titre-service);
+    color: var(--color-text-titre);
+    text-align: left;
+  }
+
+  /* 2. Bloc bordé : Arrivée | Départ, puis Voyageurs */
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger']) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    height: auto;
+    max-height: none; /* le widget fixe 40 px */
+    margin: 0;
+    padding: 0;
+    border: var(--border-fin) solid var(--reservation-filet);
+    border-radius: var(--radius-petit) var(--radius-petit) 0 0;
+    background-color: var(--color-brand-blanc);
+    text-align: left;
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger'] > div) {
+    display: block;
+    min-width: 0;
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger'] svg) {
+    display: none; /* flèche entre les deux dates : remplacée par le filet vertical */
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger.section1']),
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger.section2']) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-text-corps);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger.section2']) {
+    border-left: var(--border-fin) solid var(--reservation-filet);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger.section1'])::before,
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger.section2'])::before,
+  .reservation :global(#lodgify-book-now-box div:has(> [data-testid='book-now-box.guests-remove-button']))::before {
+    font-size: var(--font-size-micro);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-legal);
+    letter-spacing: var(--font-letter-spacing-corps);
+    text-transform: uppercase;
+    color: var(--color-text-titre);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger.section1'])::before {
+    content: var(--etiquette-arrivee);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.date-picker.trigger.section2'])::before {
+    content: var(--etiquette-depart);
+  }
+  .reservation :global(#lodgify-book-now-box div:has(> [data-testid='book-now-box.guests-remove-button'])) {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas:
+      'etiquette moins plus'
+      'valeur moins plus';
+    align-items: center;
+    column-gap: var(--space-2);
+    height: auto;
+    max-height: none; /* le widget fixe 22 px */
+    margin: -1px 0 0; /* filet commun avec le bloc des dates */
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border: var(--border-fin) solid var(--reservation-filet);
+    border-radius: 0 0 var(--radius-petit) var(--radius-petit);
+  }
+  .reservation :global(#lodgify-book-now-box div:has(> [data-testid='book-now-box.guests-remove-button']))::before {
+    content: var(--etiquette-voyageurs);
+    grid-area: etiquette;
+  }
+  .reservation :global(#lodgify-book-now-box [data-suffix]) {
+    grid-area: valeur;
+    justify-content: flex-start;
+    font-size: var(--font-size-corps-s);
+    color: var(--color-text-corps);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.guests-input']) {
+    width: 2ch;
+    padding: 0;
+    text-align: left;
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.guests-remove-button']) {
+    grid-area: moins;
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.guests-add-button']) {
+    grid-area: plus;
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.guests-remove-button']),
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.guests-add-button']) {
+    width: 36px;
+    height: 36px;
+    border: var(--border-fin) solid var(--reservation-filet);
+    border-radius: var(--radius-pilule);
+    font-size: var(--font-size-corps);
+    color: var(--color-brand-marine);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.guests-remove-button']:disabled) {
+    opacity: 0.35;
+  }
+
+  /* 3. Bouton pleine largeur */
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box.cta-button']) {
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    margin-top: var(--space-4);
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* 4. Prix total sous un filet ; avant le choix des dates, simple consigne centrée */
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box'] > div:has(> [data-testid^='book-now-box.total-price'])) {
+    justify-content: space-between;
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: var(--border-fin) solid var(--color-brand-gris-clair);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid^='book-now-box.total-price']) {
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-titre);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box'] > div:has(> [data-testid='text'])) {
+    justify-content: center;
+    margin-top: var(--space-3);
+  }
+  .reservation :global(#lodgify-book-now-box [data-testid='book-now-box'] > div > [data-testid='text']) {
+    font-size: var(--font-size-legal);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-legal);
+    color: var(--color-text-discret);
+    text-align: center;
+  }
+
+  /* Calendrier du widget (rendu hors de la section, à la fin du <body>) : dates possibles nettes,
+     dates bloquées (réservées, séjour minimum, arrivée ou départ interdits) nettement effacées.
+     Sans ce contraste, une date de départ refusée ressemblait à un bug (retour de Sasha, 2026-12-07). */
+  :global([data-testid^='book-now-box.date-picker-calendar-cell']:not(.disabled):not(.unavailable) .calendar-cell-number) {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-brand-marine);
+  }
+  :global([data-testid^='book-now-box.date-picker-calendar-cell'].disabled .calendar-cell-number),
+  :global([data-testid^='book-now-box.date-picker-calendar-cell'].unavailable .calendar-cell-number) {
+    color: var(--color-brand-gris-moyen);
+    opacity: 0.55;
+  }
+
+  /* Bloc « Votre séjour » : même allure que l'encadré Lodgify (champs bordés, bouton, total sous un filet). */
+  .sejour[hidden],
+  .sejour__indisponible[hidden],
+  .reservation.avec-sejour :global(#lodgify-book-now-box) {
+    display: none;
+  }
+  .sejour__champs {
+    display: flex;
+    flex-direction: column;
+  }
+  .sejour__dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: var(--border-fin) solid var(--reservation-filet);
+    border-radius: var(--radius-petit) var(--radius-petit) 0 0;
+  }
+  .sejour__champ {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-text-corps);
+  }
+  .sejour__dates .sejour__champ + .sejour__champ {
+    border-left: var(--border-fin) solid var(--reservation-filet);
+  }
+  .sejour__voyageurs {
+    margin-top: -1px;
+    border: var(--border-fin) solid var(--reservation-filet);
+    border-radius: 0 0 var(--radius-petit) var(--radius-petit);
+  }
+  .sejour__etiquette {
+    font-size: var(--font-size-micro);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-legal);
+    letter-spacing: var(--font-letter-spacing-corps);
+    text-transform: uppercase;
+    color: var(--color-text-titre);
+  }
+  .sejour__bouton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    margin-top: var(--space-4);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-brand-bleu);
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-brand-blanc);
+    text-decoration: none;
+    transition: background-color 0.2s ease-out;
+  }
+  .sejour__bouton:hover {
+    background-color: var(--color-brand-marine);
+  }
+  .sejour__bouton:focus-visible,
+  .sejour__changer:focus-visible {
+    outline: 2px solid var(--color-brand-marine);
+    outline-offset: 2px;
+  }
+  .sejour__total {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: var(--border-fin) solid var(--color-brand-gris-clair);
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-titre);
+  }
+  .sejour__total.est-discret {
+    justify-content: center;
+    font-size: var(--font-size-legal);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-discret);
+  }
+  .sejour__changer {
+    display: block;
+    margin: var(--space-4) auto 0;
+    padding: var(--space-1);
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--font-size-corps-s);
+    color: var(--color-text-titre);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .sejour__indisponible {
+    padding: var(--space-3);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-brand-gris-clair);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-text-titre);
+  }
+  @media (max-width: 767px) {
+    .reservation {
+      padding: var(--space-5);
+    }
+  }
+</style>
+
+<script>
+  // Bloc « Votre séjour » : dates et voyageurs repris de l'adresse (?arrival=AAAAMMJJ&departure=AAAAMMJJ
+  // &adults=…&children=…&infants=…&pets=…, format de la recherche « Vos dates » ; AAAA-MM-JJ accepté).
+  const bloc = document.querySelector<HTMLElement>('[data-sejour]');
+  const params = new URLSearchParams(location.search);
+  const lireDate = (cle: string) => {
+    const v = (params.get(cle) ?? '').replace(/^(\d{4})-?(\d{2})-?(\d{2})$/, '$1-$2-$3');
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) ? v : '';
+  };
+  const entier = (cle: string) => Math.max(0, Math.floor(Number(params.get(cle)) || 0));
+  const arrivee = lireDate('arrival');
+  const depart = lireDate('departure');
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  if (bloc && arrivee && depart && depart > arrivee && arrivee >= aujourdhui) {
+    type Pluriel = { one: string; other: string };
+    const t = JSON.parse(bloc.dataset.textes!) as Record<'chargement' | 'bouton' | 'changer' | 'indisponible' | 'prixAuPaiement' | 'prixTotal', string> & {
+      nuits: Pluriel;
+      voyageurs: Pluriel;
+    };
+    const section = bloc.closest<HTMLElement>('[data-reservation]')!;
+    const locale = bloc.dataset.locale!;
+    const regle = new Intl.PluralRules(locale);
+    const accorder = (p: Pluriel, n: number) => (regle.select(n) === 'one' ? p.one : p.other).replace('{n}', String(n));
+    const jour = (s: string) =>
+      new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${s}T00:00:00Z`));
+    const adultes = Math.max(1, entier('adults'));
+    const enfants = entier('children');
+    const bebes = entier('infants');
+    const animaux = entier('pets');
+    const voyageurs = adultes + enfants;
+
+    bloc.querySelector('[data-sejour-arrivee]')!.textContent = jour(arrivee);
+    bloc.querySelector('[data-sejour-depart]')!.textContent = jour(depart);
+    bloc.querySelector('[data-sejour-voyageurs]')!.textContent = accorder(t.voyageurs, voyageurs);
+    const total = bloc.querySelector<HTMLElement>('[data-sejour-total]')!;
+    const bouton = bloc.querySelector<HTMLAnchorElement>('[data-sejour-bouton]')!;
+    const indisponible = section.querySelector<HTMLElement>('[data-sejour-indisponible]')!;
+
+    // Lien de paiement Lodgify, dates comprises (format relevé dans renderBookNowBox.js, 2026-12-14).
+    const devise = document.documentElement.dataset.devise === 'EUR' ? 'EUR' : 'USD';
+    const lien = new URLSearchParams({ currency: devise, arrival: arrivee, departure: depart, adults: String(adultes) });
+    if (enfants) lien.set('children', String(enfants));
+    if (bebes) lien.set('infants', String(bebes));
+    if (animaux) lien.set('pets', String(animaux));
+    bouton.href = `${bloc.dataset.paiement}?${lien}`;
+
+    const afficherEncadre = () => {
+      bloc.hidden = true;
+      section.classList.remove('avec-sejour');
+    };
+    bloc.querySelector('[data-sejour-changer]')!.addEventListener('click', afficherEncadre);
+
+    bloc.hidden = false;
+    section.classList.add('avec-sejour');
+    total.classList.add('est-discret');
+    total.textContent = t.chargement;
+
+    const nuits = Math.round((Date.parse(depart) - Date.parse(arrivee)) / 86_400_000);
+    const montant = (usd: number) => {
+      const taux = Number(bloc.dataset.tauxEur);
+      const [valeur, code] = devise === 'EUR' && taux ? [usd * taux, 'EUR'] : [usd, 'USD'];
+      return new Intl.NumberFormat(locale, { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }).format(valeur);
+    };
+    fetch(`/api/devis/?logement=${bloc.dataset.logement}&arrivee=${arrivee}&depart=${depart}&voyageurs=${voyageurs}`, {
+      headers: { Accept: 'application/json' },
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { disponible: boolean; totalUsd?: number }) => {
+        if (!d.disponible || !d.totalUsd) {
+          afficherEncadre();
+          indisponible.hidden = false;
+          return;
+        }
+        total.classList.remove('est-discret');
+        total.replaceChildren(
+          Object.assign(document.createElement('span'), { textContent: `${t.prixTotal.replace(/\s*:\s*$/, '')} · ${accorder(t.nuits, nuits)}` }),
+          Object.assign(document.createElement('span'), { textContent: montant(d.totalUsd) }),
+        );
+      })
+      .catch(() => {
+        total.textContent = t.prixAuPaiement;
+      });
+  }
+</script>
+<script>
+  // Infobulles du calendrier en français / espagnol : le widget ne les propose qu'en anglais.
+  // On remplace le texte à l'affichage (MutationObserver), sans toucher au fonctionnement du widget.
+  const section = document.querySelector<HTMLElement>('[data-reservation][data-infobulles]');
+  if (section) {
+    const t = JSON.parse(section.dataset.infobulles!) as Record<string, string>;
+    const exacts: Record<string, string> = {
+      'Not available': t.indisponible,
+      'Not available for check-in': t.arriveeImpossible,
+      'Not available for check-out': t.departImpossible,
+    };
+    const traduire = (texte: string) => {
+      const brut = texte.trim();
+      if (exacts[brut]) return exacts[brut];
+      const m = brut.match(/^(\d+) nights? (minimum|maximum)$/);
+      return m ? t[m[2]].replace('{n}', m[1]) : null;
+    };
+    const parcourir = (racine: Node) => {
+      const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+      for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
+        const v = n.nodeValue ? traduire(n.nodeValue) : null;
+        if (v) n.nodeValue = v;
+      }
+    };
+    new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.type === 'characterData') parcourir(m.target);
+        m.addedNodes.forEach(parcourir);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+</script>

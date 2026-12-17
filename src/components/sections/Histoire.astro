@@ -1,0 +1,266 @@
+---
+// « Notre histoire » : texte, citation signée, carte Martin (photo en fond + voile).
+// 2026-12-12 : carte et photo de Maxime retirées à la demande du client.
+// Référence : #histoire sur maisonbleuecr.com (relevé 1440 et 390 px).
+// Photo : fond CSS sur le site actuel (Martin IMG_2340-scaled.png).
+// Les valeurs en vw sont celles du site actuel quand aucun token ne correspond (mobile surtout).
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import { histoire } from '../../content/accueil/histoire';
+import Vague from '../ui/Vague.astro';
+import photoMartin from '../../assets/accueil/IMG_2340-scaled.png';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = histoire[lang];
+const photos = { martin: photoMartin };
+---
+
+<section id="histoire" class="histoire" aria-labelledby="histoire-titre">
+  <div class="histoire__texte">
+    <p class="histoire__surtitre" data-entree data-entree-delai="100">{t.surtitre}</p>
+    <h2 id="histoire-titre" class="histoire__titre" data-entree>
+      {
+        t.titre.map((m) => (
+          <>
+            {m.retour && <br />}
+            {m.accent ? <span class="accent">{m.texte}</span> : m.texte}
+          </>
+        ))
+      }
+    </h2>
+    <div class="histoire__paragraphes">
+      {t.paragraphes.map((p) => <p>{p}</p>)}
+    </div>
+    <figure class="histoire__citation">
+      <blockquote>
+        <p>{t.citation}</p>
+      </blockquote>
+      <figcaption>{t.signature}</figcaption>
+    </figure>
+  </div>
+
+  <ul class="histoire__equipe" role="list">
+    {
+      t.equipe.map((g) => (
+        <li class:list={['histoire__carte', `histoire__carte--${g.photo}`]}>
+          <Image
+            src={photos[g.photo]}
+            alt={g.photoAlt}
+            widths={[300, 606, 900, 1200]}
+            sizes="(max-width: 767px) 92vw, (max-width: 1024px) 520px, 41vw"
+            class="histoire__photo"
+            loading="lazy"
+          />
+          <h3 class="histoire__nom">{g.nom}</h3>
+          <p class="histoire__role">{g.role}</p>
+          <span class="histoire__vague">
+            <Vague largeur={59} couleur="var(--color-brand-creme-2)" />
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .histoire {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    padding: var(--space-section-y) var(--space-section-x);
+    color: var(--color-text-titre);
+  }
+
+  /* Colonne texte : 36,263 % de la largeur utile, comme sur le site actuel */
+  .histoire__texte {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 36.263%;
+  }
+  .histoire__surtitre {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-surtitre);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-surtitre);
+    text-transform: uppercase;
+  }
+  .histoire__titre {
+    padding-top: var(--space-6);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .histoire__paragraphes {
+    padding: var(--space-6) 0 var(--space-7);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .histoire__paragraphes p {
+    margin-bottom: var(--space-3);
+  }
+  .histoire__citation {
+    padding: var(--space-6);
+    border-left: calc(var(--border-fin) * 3) solid var(--color-brand-anthracite);
+    border-radius: 0 var(--radius-petit) var(--radius-petit);
+    background-color: var(--color-brand-creme-2);
+  }
+  .histoire__citation p {
+    margin-bottom: var(--space-3);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-citation);
+    font-style: italic;
+    line-height: var(--font-line-height-citation);
+    letter-spacing: 0.02rem;
+  }
+  .histoire__citation figcaption {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-legal);
+    line-height: var(--font-line-height-legal);
+    letter-spacing: 0.02rem;
+  }
+
+  /* Cartes : colonne de 57 %, cartes de 44 % */
+  .histoire__equipe {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center; /* une seule carte depuis le retrait de Maxime */
+    column-gap: var(--space-6);
+    width: 57%;
+    min-height: 549px; /* mise en page : 61vh à 900 px de haut sur le site actuel */
+    align-self: stretch;
+  }
+  .histoire__carte {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    width: 72%; /* carte seule depuis le retrait de Maxime (2026-12-12) : agrandie pour remplir la colonne */
+    min-height: 680px;
+    padding: var(--space-7);
+    border-radius: var(--radius-carte);
+    color: var(--color-brand-creme-2);
+  }
+  /* Voile noir en haut de la photo, pour lire le nom */
+  .histoire__carte::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: linear-gradient(0deg, transparent 30%, var(--color-brand-nuit) 100%);
+    opacity: 0.35;
+  }
+  .histoire__photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .histoire__nom {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-titre-carte);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .histoire__role {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+  }
+  .histoire__vague {
+    display: block;
+    width: 59px; /* mise en page : hauteur 0,5vw sur le site actuel */
+    margin-top: var(--space-5);
+    line-height: 0;
+  }
+  .histoire__vague :global(.vague) {
+    width: 100%;
+  }
+
+  @media (max-width: 1024px) {
+    .histoire {
+      flex-direction: column;
+    }
+    .histoire__texte,
+    .histoire__equipe {
+      width: 100%;
+    }
+    .histoire__carte {
+      width: min(100%, 520px);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .histoire {
+      gap: 10vw;
+      padding-right: 13vw;
+    }
+    .histoire__texte {
+      gap: 3vw;
+    }
+    .histoire__surtitre {
+      margin-bottom: var(--space-3);
+      font-size: var(--font-size-micro);
+      line-height: calc(var(--font-size-micro) * 1.5);
+    }
+    .histoire__titre {
+      margin-top: -3vw;
+      padding-top: 0;
+    }
+    .histoire__paragraphes {
+      padding: 2vw 0 3vw;
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+    .histoire__citation {
+      /* Même largeur que les autres cartes (demande de Sasha du 2026-12-14) : reprend la marge droite de
+         13 vw que la section garde pour le texte. */
+      width: calc(100% + 13vw - var(--space-section-x));
+      margin-right: calc(var(--space-section-x) - 13vw);
+      padding: 8vw;
+    }
+    .histoire__citation figcaption {
+      font-size: 3vw;
+      line-height: 1.5;
+    }
+    .histoire__equipe {
+      justify-content: center;
+      align-content: flex-start;
+      gap: 2vw;
+      min-height: 0;
+      /* La section garde 13 vw de marge à droite pour le texte ; la carte, elle, reprend la largeur des
+         autres cartes de l'accueil (marges de section des deux côtés), demande de Sasha du 2026-12-14. */
+      width: calc(100% + 13vw - var(--space-section-x));
+      margin-right: calc(var(--space-section-x) - 13vw);
+    }
+    .histoire__carte {
+      width: 100%;
+      min-height: 422px; /* mise en page : 50vh à 844 px de haut sur le site actuel */
+      padding: 5vw;
+    }
+    .histoire__carte--martin {
+      gap: 2vw;
+      padding-top: 3vw;
+    }
+    .histoire__carte::before {
+      opacity: 0.75;
+    }
+    .histoire__role {
+      font-size: var(--font-size-legal);
+      line-height: var(--font-line-height-legal);
+    }
+    .histoire__vague {
+      width: 26px; /* mise en page : hauteur 0,2rem sur le site actuel */
+      margin-top: var(--space-4);
+    }
+  }
+</style>

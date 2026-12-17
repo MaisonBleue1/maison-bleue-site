@@ -1,0 +1,109 @@
+---
+// Pagination du blog : précédente · numéros · suivante. Liens réels (pages statiques /page/n/).
+import type { Lang } from '../../i18n/config';
+import { routeBlog } from '../../i18n/routes';
+import { textesBlog } from '../../content/blog/textes';
+
+interface Props {
+  lang: Lang;
+  page: number;
+  total: number;
+  categorie?: string;
+}
+const { lang, page, total, categorie } = Astro.props;
+const t = textesBlog[lang].pagination;
+const lien = (n: number) => routeBlog(lang, categorie, n);
+// Numéros affichés : première, dernière, et les voisines de la page courante ; « … » entre les trous.
+const numeros: (number | null)[] = [];
+for (let n = 1; n <= total; n++) {
+  if (n === 1 || n === total || Math.abs(n - page) <= 1) numeros.push(n);
+  else if (numeros.at(-1) !== null) numeros.push(null);
+}
+---
+
+{
+  total > 1 && (
+    <nav class="pagination" aria-label={t.aria}>
+      {page > 1 ? (
+        <a class="pagination__fleche" href={lien(page - 1)} rel="prev" aria-label={t.precedente}>←</a>
+      ) : (
+        <span class="pagination__fleche est-inactive" aria-hidden="true">←</span>
+      )}
+      <ol class="pagination__liste" role="list">
+        {numeros.map((n) =>
+          n === null ? (
+            <li class="pagination__trou" aria-hidden="true">…</li>
+          ) : (
+            <li>
+              <a class="pagination__numero" href={lien(n)} aria-label={t.page(n)} aria-current={n === page ? 'page' : undefined}>
+                {n}
+              </a>
+            </li>
+          ),
+        )}
+      </ol>
+      {page < total ? (
+        <a class="pagination__fleche" href={lien(page + 1)} rel="next" aria-label={t.suivante}>→</a>
+      ) : (
+        <span class="pagination__fleche est-inactive" aria-hidden="true">→</span>
+      )}
+    </nav>
+  )
+}
+
+<style>
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding-top: var(--space-8);
+  }
+  .pagination__liste {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .pagination__numero,
+  .pagination__fleche {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pilule);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-titre);
+    transition: background-color var(--motion-duree) var(--motion-courbe);
+  }
+  .pagination__fleche {
+    border: var(--border-fin) solid var(--color-brand-gris-bleu);
+    background-color: var(--color-brand-blanc);
+  }
+  .pagination__numero[aria-current='page'] {
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+  }
+  .est-inactive {
+    opacity: 0.35;
+  }
+  .pagination__trou {
+    padding-inline: var(--space-1);
+    color: var(--color-brand-bleu);
+  }
+  .pagination a:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .pagination a:not([aria-current='page']):hover {
+      background-color: var(--color-brand-gris-bleu);
+    }
+  }
+  @media (max-width: 767px) {
+    .pagination {
+      padding-top: var(--space-7);
+    }
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+// Ornement en vague, présent sous les titres et en bas des cartes du site actuel.
+// SVG d'origine : ChatGPT-Image-Feb-23-2026-…-Traced-2/-3.svg (seule la couleur différait).
+// La couleur suit `color` (currentColor) : passer une variable de token.
+import vague from '../../assets/ornements/vague.svg?raw';
+
+interface Props {
+  /** Largeur en px (la hauteur suit le ratio 1178 × 143). */
+  largeur?: number;
+  /** Couleur CSS, idéalement une variable de token (ex. 'var(--color-brand-blanc)'). */
+  couleur?: string;
+  class?: string;
+}
+const { largeur = 40, couleur = 'currentColor', class: className } = Astro.props;
+---
+
+<span class:list={['vague', className]} style={`--vague-largeur:${largeur}px;--vague-couleur:${couleur}`} aria-hidden="true" set:html={vague} />
+
+<style>
+  .vague {
+    display: inline-block;
+    width: var(--vague-largeur);
+    color: var(--vague-couleur);
+    line-height: 0;
+  }
+  .vague :global(svg) {
+    width: 100%;
+    height: auto;
+  }
+</style>

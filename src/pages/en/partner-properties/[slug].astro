@@ -1,0 +1,13 @@
+---
+// Fiches du catalogue « partenaire » (une page par propriété active), comme les autres fiches : contact
+// par le WhatsApp Business de Maison Bleue (demande de Sasha du 2026-12-09). Chemin traduit : src/i18n/routes.ts.
+import FichePropriete from '../../../components/pages/FichePropriete.astro';
+import { cheminsStatiques } from '../../../components/proprietes/outils';
+import type { Propriete } from '../../../content/proprietes';
+
+export const getStaticPaths = () => cheminsStatiques('partenaire');
+
+const { propriete } = Astro.props as { propriete: Propriete };
+---
+
+<FichePropriete lang="en" propriete={propriete} />

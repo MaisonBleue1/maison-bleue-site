@@ -1,0 +1,240 @@
+---
+// Hero (2026-12-09, version « texte en bas à gauche » retenue par Sasha après un essai de retour au
+// centrage) : bloc arrondi (96 % en desktop, 90 vw en mobile), 93 % de la hauteur d'écran, vidéo drone
+// avec un voile plus dense en bas à gauche ; en bas à gauche, H1 sur deux lignes, vague, une phrase et les
+// deux boutons (propriétaires / vacanciers). La légende « Casa Iscaja » de la vidéo a été retirée le
+// 2026-12-11 (« trop de pub pour la maison », Sasha).
+// Entrée : « fadeInUp » lent (2 s) sur le titre, puis la phrase (+300 ms) et les boutons.
+// Vidéo : muted, loop, playsinline, autoplay ; arrêtée et remplacée par son poster si
+// prefers-reduced-motion. Vidéo : src/content/accueil/hero.ts (heroVideo).
+// Mobile (2026-12-12, « la vidéo ne se lance pas sur mobile ») : version portrait légère (≤ 767 px), et si
+// le téléphone refuse la lecture automatique (iPhone en mode économie d'énergie, économiseur de données),
+// la vidéo démarre au premier contact avec l'écran.
+import type { Lang } from '../../i18n/config';
+import { hero, heroVideo } from '../../content/accueil/hero';
+import { route } from '../../i18n/routes';
+import Vague from '../ui/Vague.astro';
+import Bouton from '../ui/Bouton.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = hero[lang];
+---
+
+<section class="hero" aria-labelledby="hero-titre">
+  <div class="hero__media" aria-hidden="true">
+    <video class="hero__video" autoplay muted loop playsinline preload="auto" poster={heroVideo.poster} data-hero-video>
+      <source src={heroVideo.srcMobile} type={heroVideo.type} media="(max-width: 767px)" />
+      <source src={heroVideo.src} type={heroVideo.type} />
+    </video>
+    <span class="hero__voile"></span>
+  </div>
+
+  <div class="hero__contenu">
+    <h1 class="hero__titre" id="hero-titre">
+      {t.titre.map((ligne, i) => (i === 0 ? ligne : [<br />, ligne]))}
+    </h1>
+    <div class="hero__vague">
+      <Vague largeur={59} couleur="var(--color-brand-blanc)" />
+    </div>
+    <p class="hero__texte">{t.phrase}</p>
+    <div class="hero__actions">
+      <Bouton variante="creme" href="#services">{t.boutons.proprietaires}</Bouton>
+      <Bouton variante="ciel" href={route('vacances', lang)}>{t.boutons.vacanciers}</Bouton>
+    </div>
+  </div>
+
+</section>
+
+<style>
+  .hero {
+    --hero-haut: 52.4px; /* TOKEN MANQUANT : position haute du bloc sous l'en-tête fixe */
+    --hero-texte-largeur: 640px; /* largeur du bloc de texte (mise en page) */
+    --hero-duree-entree: 2s; /* TOKEN MANQUANT : « animated-slow » d'Elementor */
+    --hero-delai-texte: 300ms; /* TOKEN MANQUANT : délai du texte */
+    --hero-delai-actions: 600ms; /* boutons, après le texte */
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-7);
+    width: var(--layout-bloc-sombre);
+    min-height: var(--layout-hero-hauteur);
+    margin: var(--hero-haut) auto 0;
+    padding: var(--space-8) var(--space-bloc-x) var(--space-8);
+    overflow: hidden;
+    border-radius: var(--radius-carte);
+    background-color: var(--color-brand-marine);
+    color: var(--color-text-inverse);
+  }
+
+  .hero__media {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--color-brand-marine);
+  }
+  .hero__video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Voile : léger en haut (sous l'en-tête), dense en bas à gauche, derrière le texte. */
+  .hero__voile {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(110% 85% at 0% 100%, color-mix(in srgb, var(--color-brand-nuit-3) 88%, transparent) 0%, color-mix(in srgb, var(--color-brand-nuit-3) 55%, transparent) 40%, transparent 70%),
+      linear-gradient(180deg, color-mix(in srgb, var(--color-brand-noir) 50%, transparent) 0%, transparent 30%, transparent 50%, color-mix(in srgb, var(--color-brand-nuit-3) 60%, transparent) 100%),
+      color-mix(in srgb, var(--color-brand-nuit-3) 22%, transparent);
+  }
+
+  .hero__contenu {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: min(100%, var(--hero-texte-largeur));
+  }
+  .hero__titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h1);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-h1);
+    letter-spacing: var(--font-letter-spacing-titre);
+    color: var(--color-text-inverse);
+    animation: hero-monte var(--hero-duree-entree) ease both;
+  }
+  .hero__vague {
+    padding-top: var(--space-4);
+    line-height: 0;
+  }
+  .hero__vague :global(.vague) {
+    display: block;
+    width: 59px;
+  }
+  .hero__texte {
+    max-width: 520px; /* TOKEN MANQUANT : longueur de ligne de la phrase */
+    padding-top: var(--space-4);
+    font-size: var(--font-size-corps);
+    line-height: var(--font-line-height-corps);
+    letter-spacing: var(--font-letter-spacing-corps);
+    animation: hero-monte var(--hero-duree-entree) ease var(--hero-delai-texte) both;
+  }
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding-top: var(--space-6);
+    animation: hero-monte var(--hero-duree-entree) ease var(--hero-delai-actions) both;
+  }
+
+  /* fadeInUp d'Elementor */
+  @keyframes hero-monte {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 100%, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__titre,
+    .hero__texte,
+    .hero__actions {
+      animation: none;
+    }
+  }
+
+  /* Grands écrans : comme sur le site WP (réglé en vw), le bloc remonte légèrement (87 px − 2,5 vw :
+     51 px à 1440, 39 px à 1920) ; titre, texte et boutons grandissent un peu avec la largeur. */
+  @media (min-width: 1441px) {
+    .hero {
+      --hero-haut: calc(87px - 2.5vw);
+      --hero-texte-largeur: min(48vw, 860px);
+    }
+    .hero__titre {
+      font-size: min(5vw, 92px);
+      line-height: 1;
+    }
+    .hero__texte {
+      max-width: min(38vw, 640px);
+      font-size: min(1.111vw, 19px);
+    }
+    .hero__actions :global(.bouton) {
+      font-size: min(1vw, 16.5px);
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .hero {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: var(--space-6);
+    }
+  }
+  @media (max-width: 767px) {
+    .hero {
+      --hero-haut: 34px; /* TOKEN MANQUANT */
+      width: 90vw;
+      padding: var(--space-7) var(--space-entete) var(--space-6);
+      gap: var(--space-5);
+    }
+    .hero__vague :global(.vague) {
+      width: 40px;
+    }
+    .hero__texte {
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+    .hero__actions {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      padding-top: var(--space-5);
+    }
+  }
+</style>
+
+<script>
+  // Pas de lecture si l'utilisateur demande moins d'animations : on revient au poster.
+  const moinsDAnimations = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = window.matchMedia('(max-width: 767px)');
+  const videos = document.querySelectorAll<HTMLVideoElement>('[data-hero-video]');
+  const GESTES = ['touchend', 'click', 'keydown'] as const;
+
+  // Lecture refusée (mode économie d'énergie, économiseur de données…) : nouvel essai au premier geste,
+  // seul moment où iOS autorise la lecture. Le poster reste affiché d'ici là.
+  const lancerAuPremierGeste = (video: HTMLVideoElement) => {
+    const essayer = () => {
+      if (moinsDAnimations.matches) return retirer();
+      video.play().then(retirer).catch(() => {});
+    };
+    const retirer = () => GESTES.forEach((g) => document.removeEventListener(g, essayer));
+    GESTES.forEach((g) => document.addEventListener(g, essayer, { passive: true }));
+  };
+
+  const appliquer = () => {
+    videos.forEach((video) => {
+      if (moinsDAnimations.matches) {
+        video.removeAttribute('autoplay');
+        video.pause();
+        video.load();
+      } else {
+        // Navigateur qui ignore l'attribut media des <source> : il prend la première (mobile) partout.
+        if (!mobile.matches && video.currentSrc.includes('-mobile')) {
+          const ordinateur = video.querySelector<HTMLSourceElement>('source:not([media])');
+          if (ordinateur) video.src = ordinateur.src;
+        }
+        video.muted = true;
+        video.play().catch(() => lancerAuPremierGeste(video));
+      }
+    });
+  };
+  appliquer();
+  moinsDAnimations.addEventListener('change', appliquer);
+</script>

@@ -1,0 +1,400 @@
+---
+// « Prenons contact » : bloc bleu nuit arrondi, texte + cartes WhatsApp / Instagram, formulaire.
+// Référence : #contact sur maisonbleuecr.com (relevé 1440 et 390 px).
+// Formulaire : POST vers /api/contact/ (src/pages/api/contact.ts → Resend, branché le 2026-12-09),
+// honeypot « site_web ». Le script envoie en fetch et affiche le message de succès ou d'erreur ;
+// sans JavaScript, le formulaire part en POST classique.
+// Les valeurs en vw sont celles du site actuel quand aucun token ne correspond (mobile surtout).
+import type { Lang } from '../../i18n/config';
+import { contact } from '../../content/accueil/contact';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = contact[lang];
+
+const attributs = {
+  nom: { type: 'text', autocomplete: 'family-name' },
+  prenom: { type: 'text', autocomplete: 'given-name' },
+  email: { type: 'email', autocomplete: 'email' },
+  telephone: { type: 'tel', autocomplete: 'tel' },
+  message: { type: 'textarea', autocomplete: 'off' },
+} as const;
+const largeurs = { nom: 50, prenom: 50, email: 60, telephone: 40, message: 100 } as const;
+---
+
+<section id="contact" class="contact" aria-labelledby="contact-titre">
+  <div class="contact__texte">
+    <p class="contact__surtitre" data-entree data-entree-delai="100">{t.surtitre}</p>
+    <h2 id="contact-titre" class="contact__titre" data-entree>
+      {
+        t.titre.map((m) => (
+          <>
+            {m.retour && <br />}
+            {m.accent ? <span class="accent">{m.texte}</span> : m.texte}
+          </>
+        ))
+      }
+    </h2>
+    <p class="contact__intro">{t.texte}</p>
+
+    <ul class="contact__reseaux" role="list">
+      <li>
+        <a class="contact__reseau contact__reseau--whatsapp" href={t.whatsapp.href} target="_blank" rel="noopener">
+          <svg class="contact__icone" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
+            <path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z" />
+          </svg>
+          <span class="contact__reseau-texte">
+            {t.whatsapp.libelle}
+            <strong>{t.whatsapp.valeur}</strong>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a class="contact__reseau" href={t.instagram.href} target="_blank" rel="noopener">
+          <svg class="contact__icone" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
+            <path d="M224.1 141c-63.6 0-114.9 51.3-114.9 114.9s51.3 114.9 114.9 114.9S339 319.5 339 255.9 287.7 141 224.1 141zm0 189.6c-41.1 0-74.7-33.5-74.7-74.7s33.5-74.7 74.7-74.7 74.7 33.5 74.7 74.7-33.6 74.7-74.7 74.7zm146.4-194.3c0 14.9-12 26.8-26.8 26.8-14.9 0-26.8-12-26.8-26.8s12-26.8 26.8-26.8 26.8 12 26.8 26.8zm76.1 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM398.8 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z" />
+          </svg>
+          <span class="contact__reseau-texte">
+            {t.instagram.libelle}
+            <!-- Pseudo long : coupure possible après « _ » (espace de largeur nulle). -->
+            <strong>{t.instagram.valeur.replace('_', '_\u200B')}</strong>
+          </span>
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  <div class="contact__formulaire">
+    <form class="contact__form" method="post" action="/api/contact/" data-formulaire-contact data-entree="fondu" data-entree-delai="300">
+      <input type="hidden" name="langue" value={lang} />
+      <div class="contact__champs">
+        {
+          t.champs.map((champ) => {
+            const a = attributs[champ.nom];
+            const id = `contact-${champ.nom}`;
+            return (
+              <div class="contact__champ" style={`--largeur:${largeurs[champ.nom]}%`}>
+                <label for={id}>{champ.libelle}</label>
+                {a.type === 'textarea' ? (
+                  <textarea id={id} name={champ.nom} rows="4" placeholder={champ.placeholder} required />
+                ) : (
+                  <input
+                    id={id}
+                    name={champ.nom}
+                    type={a.type}
+                    autocomplete={a.autocomplete}
+                    placeholder={champ.placeholder}
+                    required
+                  />
+                )}
+              </div>
+            );
+          })
+        }
+        <div class="contact__piege" aria-hidden="true">
+          <label for="contact-site-web">{t.honeypot}</label>
+          <input id="contact-site-web" name="site_web" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <div class="contact__champ contact__champ--envoi" style="--largeur:100%">
+          <button class="contact__envoyer" type="submit">
+            <span>{t.bouton}</span>
+          </button>
+        </div>
+      </div>
+      <p class="contact__message contact__message--succes" role="status" hidden data-succes>{t.succes}</p>
+      <p class="contact__message contact__message--erreur" role="alert" hidden data-erreur>{t.erreur}</p>
+    </form>
+  </div>
+</section>
+
+<script>
+  // Envoi progressif : fetch vers l'action du formulaire, puis message de succès (formulaire masqué,
+  // comme sur le site actuel) ou d'erreur. Le honeypot rempli simule un succès sans rien envoyer.
+  document.querySelectorAll<HTMLFormElement>('form[data-formulaire-contact]').forEach((form) => {
+    const succes = form.querySelector<HTMLElement>('[data-succes]');
+    const erreur = form.querySelector<HTMLElement>('[data-erreur]');
+    const champs = form.querySelector<HTMLElement>('.contact__champs');
+    const bouton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (erreur) erreur.hidden = true;
+      const donnees = new FormData(form);
+      const afficherSucces = () => {
+        if (champs) champs.hidden = true;
+        if (succes) {
+          succes.hidden = false;
+          succes.tabIndex = -1;
+          succes.focus();
+        }
+      };
+      if (String(donnees.get('site_web') ?? '').trim() !== '') {
+        afficherSucces();
+        return;
+      }
+      if (bouton) bouton.disabled = true;
+      try {
+        const reponse = await fetch(form.action, {
+          method: 'POST',
+          body: donnees,
+          headers: { Accept: 'application/json' },
+        });
+        if (!reponse.ok) throw new Error(String(reponse.status));
+        form.reset();
+        afficherSucces();
+      } catch {
+        if (erreur) erreur.hidden = false;
+      } finally {
+        if (bouton) bouton.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .contact {
+    --contact-surtitre: var(--color-brand-ciel-pale);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    width: var(--layout-bloc-sombre);
+    margin-inline: auto;
+    padding: var(--space-section-y) var(--space-8) var(--space-section-y) var(--space-bloc-x);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+  }
+
+  /* Colonne texte : 46 % de la largeur utile */
+  .contact__texte {
+    display: flex;
+    flex-direction: column;
+    width: 46%;
+  }
+  .contact__surtitre {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-surtitre);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-surtitre);
+    text-transform: uppercase;
+    color: var(--contact-surtitre);
+  }
+  .contact__titre {
+    padding-top: var(--space-3);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .contact__intro {
+    padding: var(--space-6) 0 var(--space-7);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    letter-spacing: var(--font-letter-spacing-corps-s);
+  }
+
+  /* Cartes WhatsApp et Instagram : 48 % chacune, même hauteur et même mise en page (2026-12-09). */
+  .contact__reseaux {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+  .contact__reseaux li {
+    display: flex;
+    width: 48%;
+    min-width: 0; /* largeur fixe même si le texte est long (pseudo Instagram) */
+  }
+  .contact__reseau {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-3);
+    border: var(--border-fin) solid var(--color-brand-gris-bleu-2);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-surface-sombre-2);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    transition: border-color var(--motion-duree) var(--motion-courbe);
+  }
+  @media (hover: hover) {
+    .contact__reseau:hover {
+      border-color: var(--color-brand-ciel);
+    }
+  }
+  .contact__icone {
+    flex-shrink: 0;
+    width: 40px; /* 50 px sur le site actuel ; 40 px depuis le 2026-12-11 pour que le pseudo Instagram tienne */
+    height: 40px;
+    margin: 0 0 6px; /* mise en page : boîte de 56 px de haut sur le site actuel */
+    fill: var(--color-brand-ciel);
+  }
+  .contact__reseau-texte {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere; /* filet de sécurité si le pseudo ne tient pas */
+  }
+  .contact__reseau-texte strong {
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* Formulaire : 46 % de la largeur utile, s'étire comme sur le site actuel */
+  .contact__formulaire {
+    flex: 1 0 46%;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+  }
+  .contact__form {
+    width: 100%;
+    padding-top: var(--space-6);
+  }
+  .contact__champs {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 calc(var(--space-5) / -2) calc(var(--space-5) * -1);
+  }
+  .contact__champs[hidden] {
+    display: none;
+  }
+  .contact__champ {
+    display: flex;
+    flex-direction: column;
+    width: var(--largeur, 100%);
+    margin-bottom: var(--space-5);
+    padding: 0 calc(var(--space-5) / 2);
+  }
+  .contact__champ label {
+    padding-bottom: calc(var(--space-4) * 0.6);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-size-corps-s);
+    color: var(--color-brand-gris);
+  }
+  .contact__champ input,
+  .contact__champ textarea {
+    width: 100%;
+    min-height: 47px; /* mise en page : taille « md » des champs Elementor */
+    padding: 6px var(--space-4); /* mise en page : réglage Elementor */
+    border: var(--border-fin) solid var(--color-brand-gris-bleu-2);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-surface-sombre-2);
+    font-family: var(--font-family-texte);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-light);
+    line-height: calc(var(--font-size-corps-s) * 1.4);
+    color: var(--color-brand-gris-bleu-2);
+  }
+  .contact__champ textarea {
+    resize: vertical;
+  }
+  .contact__champ input::placeholder,
+  .contact__champ textarea::placeholder {
+    color: inherit;
+    opacity: 0.6;
+  }
+  .contact__champ input:focus-visible,
+  .contact__champ textarea:focus-visible {
+    outline-offset: 0;
+    color: var(--color-text-inverse);
+  }
+  .contact__piege {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .contact__envoyer {
+    display: grid;
+    place-content: center;
+    width: 100%;
+    min-height: 44px; /* 40 px sur le site actuel, porté à 44 px (cible tactile minimale) */
+    padding: 0 var(--space-5);
+    border: var(--border-fin) solid var(--color-brand-blanc);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-brand-ciel);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--color-text-inverse);
+    transition: background-color var(--motion-duree) var(--motion-courbe);
+  }
+  .contact__envoyer:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+  @media (hover: hover) {
+    .contact__envoyer:hover {
+      background-color: transparent;
+    }
+  }
+  .contact__message {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-text-inverse);
+  }
+  .contact__message--erreur {
+    margin-top: var(--space-4);
+  }
+
+  @media (max-width: 1024px) {
+    .contact__texte,
+    .contact__formulaire {
+      width: 100%;
+      flex-basis: 100%;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .contact {
+      gap: 5vw;
+      width: 90%;
+      padding: 20vw 12vw;
+    }
+    .contact__texte {
+      gap: 3vw;
+    }
+    .contact__surtitre {
+      font-size: var(--font-size-legal);
+      line-height: var(--font-line-height-legal);
+    }
+    .contact__titre {
+      margin-top: -3vw;
+      padding-top: 0;
+      line-height: var(--font-size-h2);
+    }
+    .contact__intro {
+      padding: 2vw 0 3vw;
+    }
+    .contact__reseaux {
+      gap: 3vw;
+    }
+    .contact__reseaux li {
+      width: 100%;
+    }
+    .contact__reseau {
+      padding: 5vw var(--space-3); /* côtés réduits (2026-12-11) : le pseudo Instagram tient sans couper de mot */
+    }
+    .contact__icone {
+      width: 32px;
+      height: 32px;
+      margin: 0;
+    }
+    .contact__form {
+      padding-top: 2vw;
+    }
+    .contact__champ {
+      width: 100%;
+    }
+  }
+</style>

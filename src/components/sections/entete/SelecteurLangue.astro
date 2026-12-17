@@ -1,0 +1,142 @@
+---
+// Sélecteur de langue à drapeaux (remplace le menu déroulant TranslatePress du site actuel) :
+// le drapeau de la langue courante ouvre la liste des deux autres langues sous le bouton, dans un petit
+// panneau crème arrondi (demande de Sasha du 2026-12-09 : les drapeaux « dans le vide » faisaient bizarre).
+// Utilisé 3 fois : en-tête desktop, en-tête mobile, menu mobile. Les drapeaux sont décoratifs :
+// le nom de la langue est porté par aria-label (langLabel de src/i18n/config.ts).
+import { htmlLang, langLabel, langs, localize, type Lang } from '../../../i18n/config';
+import fr from './drapeaux/fr.svg?raw';
+import en from './drapeaux/en.svg?raw';
+import es from './drapeaux/es.svg?raw';
+
+interface Props {
+  lang: Lang;
+  /** Identifiant unique de la liste (aria-controls). */
+  id: string;
+  /** Libellé du bouton (« Choisir la langue »). */
+  libelle: string;
+  /** Chemins de la page courante dans chaque langue (pages aux URL traduites). Par défaut : l'accueil. */
+  alternates?: Record<Lang, string>;
+  class?: string;
+}
+
+const { lang, id, libelle, alternates, class: className } = Astro.props;
+const chemin = (l: Lang) => (alternates ? alternates[l] : localize('/', l));
+const drapeaux: Record<Lang, string> = { fr, en, es };
+const autres = langs.filter((l) => l !== lang);
+---
+
+<div class:list={['langue', className]} data-selecteur-langue>
+  <button
+    type="button"
+    class="langue__bouton"
+    aria-expanded="false"
+    aria-controls={id}
+    aria-label={`${libelle} : ${langLabel[lang]}`}
+  >
+    <span class="langue__drapeau" set:html={drapeaux[lang]} />
+  </button>
+  <ul class="langue__liste" id={id} hidden>
+    {
+      autres.map((l) => (
+        <li>
+          <a class="langue__lien" href={chemin(l)} hreflang={htmlLang[l]} lang={htmlLang[l]} aria-label={langLabel[l]}>
+            <span class="langue__drapeau" set:html={drapeaux[l]} />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .langue {
+    /* Drapeaux TranslatePress relevés : 20 × 15 px, arrondi 3 px. */
+    --drapeau-largeur: 20px; /* TOKEN MANQUANT : largeur d'un drapeau */
+    --drapeau-hauteur: 15px; /* TOKEN MANQUANT : hauteur d'un drapeau */
+    --drapeau-arrondi: 3px; /* TOKEN MANQUANT : arrondi d'un drapeau */
+    --cible-min: 44px; /* TOKEN MANQUANT : cible tactile minimale */
+    position: relative;
+  }
+  .langue__bouton,
+  .langue__lien {
+    display: flex;
+    align-items: center;
+    min-width: var(--cible-min);
+    min-height: var(--cible-min);
+    padding-inline: var(--space-4) var(--space-3);
+    border-radius: var(--radius-xs);
+  }
+  .langue__drapeau {
+    display: block;
+    width: var(--drapeau-largeur);
+    height: var(--drapeau-hauteur);
+    overflow: hidden;
+    border-radius: var(--drapeau-arrondi);
+    transition: transform var(--motion-duree) ease;
+  }
+  .langue__drapeau :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .langue__liste {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    /* Panneau centré sous le drapeau du bouton (décalé à gauche par le padding du bouton). */
+    left: calc(var(--space-4) + var(--drapeau-largeur) / 2);
+    transform: translateX(-50%);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--space-1);
+    border: var(--border-fin) solid var(--color-brand-ciel);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-brand-creme);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--color-brand-nuit) 25%, transparent); /* TOKEN MANQUANT : ombre de menu, comme la petite fiche de la carte */
+  }
+  /* Dans le panneau, drapeaux centrés (le bouton garde son décalage). */
+  .langue__liste .langue__lien {
+    justify-content: center;
+    padding-inline: var(--space-3);
+  }
+  @media (hover: hover) {
+    .langue__lien:hover {
+      background-color: color-mix(in srgb, var(--color-brand-ciel) 25%, transparent);
+    }
+  }
+  .langue__liste[hidden] {
+    display: none;
+  }
+  @media (hover: hover) {
+    .langue__lien:hover .langue__drapeau {
+      transform: scale(1.1);
+    }
+  }
+</style>
+
+<script>
+  // Ouvre / ferme la liste ; Échap et clic à l'extérieur la referment.
+  document.querySelectorAll<HTMLElement>('[data-selecteur-langue]').forEach((selecteur) => {
+    const bouton = selecteur.querySelector<HTMLButtonElement>('.langue__bouton');
+    const liste = selecteur.querySelector<HTMLUListElement>('.langue__liste');
+    if (!bouton || !liste) return;
+    const estOuvert = () => bouton.getAttribute('aria-expanded') === 'true';
+    const basculer = (ouvrir: boolean) => {
+      bouton.setAttribute('aria-expanded', String(ouvrir));
+      liste.hidden = !ouvrir;
+    };
+    bouton.addEventListener('click', () => basculer(!estOuvert()));
+    selecteur.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && estOuvert()) {
+        // Ne ferme que la liste, pas le menu mobile qui la contient.
+        e.preventDefault();
+        e.stopPropagation();
+        basculer(false);
+        bouton.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (estOuvert() && !selecteur.contains(e.target as Node)) basculer(false);
+    });
+  });
+</script>

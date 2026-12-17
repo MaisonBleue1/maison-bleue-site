@@ -1,0 +1,227 @@
+---
+// Carte « Estimez vos revenus locatifs » en bas à gauche (snippets WPCode 6115 / 6116).
+// Apparition différée : 3 s après le chargement, ou plus tôt dès 30 % de défilement.
+// Fermeture ✕ mémorisée dans le navigateur (localStorage) : la carte ne revient plus.
+// Le bouton mène à #contact et masque la carte.
+// Toute la carte est en Editorial Old, y compris le sur-titre et le bouton, comme sur le site actuel.
+import type { Lang } from '../../i18n/config';
+import { estimation } from '../../content/accueil/popups';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = estimation[lang];
+---
+
+<aside class="estimation" aria-labelledby="estimation-titre" hidden data-estimation>
+  <div class="estimation__carte">
+    <button type="button" class="estimation__fermer" aria-label={t.fermer} data-estimation-fermer>
+      <span aria-hidden="true">✕</span>
+    </button>
+    <p class="estimation__surtitre">{t.surtitre}</p>
+    <p class="estimation__titre" id="estimation-titre">{t.titre}</p>
+    <p class="estimation__texte">{t.texte}</p>
+    <a class="estimation__bouton" href={t.href} data-estimation-cta>{t.bouton}</a>
+  </div>
+</aside>
+
+<style>
+  .estimation {
+    /* Valeurs du snippet WPCode 6115 (CSS en dur, sans token équivalent). */
+    --estim-largeur: 230px; /* TOKEN MANQUANT : largeur de la carte */
+    --estim-marge: 20px; /* TOKEN MANQUANT : marge intérieure (16 px en bas) */
+    --estim-fond-fin: var(--color-brand-nuit-3); /* TOKEN MANQUANT : fin du dégradé de fond */
+    --estim-ombre: 0 12px 40px rgb(0 0 0 / 45%); /* TOKEN MANQUANT */
+    --estim-surtitre: 9px; /* TOKEN MANQUANT */
+    --estim-surtitre-ligne: 1.5; /* 13,5 px */
+    --estim-surtitre-marge: 7px; /* TOKEN MANQUANT */
+    --estim-titre: 16px; /* TOKEN MANQUANT : 16 px aussi en mobile */
+    --estim-titre-ligne: 1.35; /* 21,6 px */
+    --estim-titre-marge: 6px; /* TOKEN MANQUANT */
+    --estim-texte: 11.5px; /* TOKEN MANQUANT */
+    --estim-texte-ligne: 1.55; /* 17,8 px */
+    --estim-texte-marge: 14px; /* TOKEN MANQUANT */
+    --estim-bouton: 12.5px; /* TOKEN MANQUANT */
+    --estim-bouton-ligne: 1.5; /* 18,75 px */
+    --estim-bouton-marge: 10px; /* TOKEN MANQUANT : marge verticale du bouton */
+    --estim-fermer: 12px; /* TOKEN MANQUANT */
+    --estim-fermer-haut: 10px; /* TOKEN MANQUANT */
+    --estim-fermer-droite: 12px; /* TOKEN MANQUANT */
+    --estim-duree-entree: 400ms; /* TOKEN MANQUANT : mbSlideIn */
+    --estim-duree-sortie: 250ms; /* TOKEN MANQUANT */
+    --cible-min: 44px; /* TOKEN MANQUANT : cible tactile minimale */
+    position: fixed;
+    bottom: var(--space-5);
+    left: var(--space-5);
+    z-index: 95;
+    width: var(--estim-largeur);
+    font-family: var(--font-family-titre);
+    font-weight: var(--font-weight-regular);
+  }
+  .estimation[hidden] {
+    display: none;
+  }
+  .estimation.est-visible {
+    animation: estimation-entree var(--estim-duree-entree) ease both;
+  }
+  .estimation.est-sortante {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+    transition:
+      opacity var(--estim-duree-sortie) ease,
+      transform var(--estim-duree-sortie) ease;
+  }
+
+  .estimation__carte {
+    position: relative;
+    padding: var(--estim-marge) var(--estim-marge) var(--space-4);
+    border: var(--border-fin) solid color-mix(in srgb, var(--color-brand-ciel) 25%, transparent);
+    border-radius: var(--radius-moyen);
+    background-image: linear-gradient(145deg, var(--color-surface-sombre) 0%, var(--estim-fond-fin) 100%);
+    box-shadow: var(--estim-ombre);
+  }
+
+  .estimation__fermer {
+    position: absolute;
+    top: var(--estim-fermer-haut);
+    right: var(--estim-fermer-droite);
+    padding: 2px 5px; /* TOKEN MANQUANT : marge du ✕ (snippet) */
+    border-radius: 50%;
+    font-family: var(--font-family-texte);
+    font-size: var(--estim-fermer);
+    line-height: 1;
+    color: color-mix(in srgb, var(--color-brand-creme) 35%, transparent);
+    transition:
+      color var(--motion-duree) ease,
+      background-color var(--motion-duree) ease;
+  }
+  /* Zone cliquable de 44 px autour du petit ✕, sans changer son rendu. */
+  .estimation__fermer::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--cible-min);
+    height: var(--cible-min);
+    transform: translate(-50%, -50%);
+  }
+  .estimation__fermer:hover,
+  .estimation__fermer:focus-visible {
+    color: var(--color-brand-creme);
+    background-color: color-mix(in srgb, var(--color-brand-blanc) 8%, transparent);
+  }
+
+  .estimation__surtitre {
+    margin-block-end: var(--estim-surtitre-marge);
+    font-size: var(--estim-surtitre);
+    line-height: var(--estim-surtitre-ligne);
+    letter-spacing: var(--font-letter-spacing-micro);
+    text-transform: uppercase;
+    color: var(--color-brand-ciel);
+  }
+  .estimation__titre {
+    margin-block-end: var(--estim-titre-marge);
+    font-size: var(--estim-titre);
+    line-height: var(--estim-titre-ligne);
+    color: var(--color-brand-creme);
+  }
+  .estimation__texte {
+    margin-block-end: var(--estim-texte-marge);
+    font-size: var(--estim-texte);
+    line-height: var(--estim-texte-ligne);
+    color: color-mix(in srgb, var(--color-brand-creme) 65%, transparent);
+  }
+  .estimation__bouton {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: var(--estim-bouton-marge) var(--space-4);
+    border-radius: var(--radius-pilule);
+    background-image: linear-gradient(135deg, var(--color-brand-ciel) 0%, var(--color-brand-bleu) 100%);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--color-brand-ciel) 35%, transparent);
+    font-size: var(--estim-bouton);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--estim-bouton-ligne);
+    text-align: center;
+    color: var(--color-brand-blanc);
+    transition:
+      transform var(--motion-duree) ease,
+      box-shadow var(--motion-duree) ease;
+  }
+  /* Cible de 44 px (le bouton mesure 39 px). */
+  .estimation__bouton::before {
+    content: '';
+    position: absolute;
+    inset: calc((100% - var(--cible-min)) / 2) 0;
+  }
+  @media (hover: hover) {
+    .estimation__bouton:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 18px color-mix(in srgb, var(--color-brand-ciel) 50%, transparent);
+    }
+  }
+
+  @keyframes estimation-entree {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-5));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>
+
+<script>
+  const CLE = 'mb-estimation-fermee';
+  const DELAI = 3000;
+  const SEUIL_DEFILEMENT = 30; // %
+
+  const carte = document.querySelector<HTMLElement>('[data-estimation]');
+  const dejaFermee = (() => {
+    try {
+      return localStorage.getItem(CLE) === '1';
+    } catch {
+      return false;
+    }
+  })();
+
+  if (carte && !dejaFermee) {
+    let affichee = false;
+    let masquee = false;
+
+    const afficher = () => {
+      if (affichee || masquee) return;
+      affichee = true;
+      carte.hidden = false;
+      carte.classList.add('est-visible');
+      window.removeEventListener('scroll', surDefilement);
+    };
+    const masquer = (memoriser: boolean) => {
+      masquee = true;
+      if (memoriser) {
+        try {
+          localStorage.setItem(CLE, '1');
+        } catch {
+          /* stockage indisponible (navigation privée) : la carte reviendra au prochain chargement */
+        }
+      }
+      carte.classList.remove('est-visible');
+      carte.classList.add('est-sortante');
+      window.setTimeout(() => {
+        carte.hidden = true;
+        carte.classList.remove('est-sortante');
+      }, 260);
+    };
+    function surDefilement() {
+      const defilable = document.documentElement.scrollHeight - window.innerHeight;
+      if (defilable > 0 && (window.scrollY / defilable) * 100 > SEUIL_DEFILEMENT) afficher();
+    }
+
+    window.setTimeout(afficher, DELAI);
+    window.addEventListener('scroll', surDefilement, { passive: true });
+    carte.querySelector('[data-estimation-fermer]')?.addEventListener('click', () => masquer(true));
+    carte.querySelector('[data-estimation-cta]')?.addEventListener('click', () => masquer(false));
+  }
+</script>

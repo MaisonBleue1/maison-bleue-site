@@ -1,0 +1,127 @@
+---
+// Page « Location longue durée », commune aux 3 langues. Cartes vers les fiches de notre site.
+// Aucune location longue durée connue à ce jour : état vide utile, avec le bloc contact (formulaire
+// + WhatsApp pré-rempli) pour être prévenu dès qu'une maison se libère. Il porte l'ancre #contact.
+// Carte des locations (2026-12-12, demande de Sasha) : même disposition que la page vacances (liste à
+// gauche, carte collante à droite), seulement si au moins un logement a une position.
+import ProprietesLayout from '../../layouts/ProprietesLayout.astro';
+import type { Lang } from '../../i18n/config';
+import { route, routes } from '../../i18n/routes';
+import { parCatalogue } from '../../content/proprietes';
+import { catalogueLongueDuree } from '../../content/proprietes/catalogues';
+import EntetePage from '../proprietes/EntetePage.astro';
+import fondNosLocations from '../../assets/catalogue/fond-nos-locations.jpg';
+import OngletsCatalogue from '../proprietes/OngletsCatalogue.astro';
+import GrilleProprietes from '../proprietes/GrilleProprietes.astro';
+import ContactPropriete from '../proprietes/ContactPropriete.astro';
+import CarteLocations from '../proprietes/CarteLocations.astro';
+import { listeProprietes } from '../proprietes/donneesStructurees';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = catalogueLongueDuree[lang];
+const site = Astro.site ?? new URL('https://maisonbleuecr.com');
+const proprietes = parCatalogue('longue-duree');
+const vide = proprietes.length === 0;
+const avecCarte = proprietes.some((p) => p.position);
+const jsonLd = vide ? [] : [listeProprietes(proprietes, lang, t.titreGrille, route('longueDuree', lang), site)];
+---
+
+<ProprietesLayout
+  lang={lang}
+  title={t.seo.title}
+  description={t.seo.description}
+  alternates={routes.longueDuree}
+  rubrique="vacances"
+  contactLocal={vide}
+  jsonLd={jsonLd}
+>
+  <EntetePage surtitre={t.entete.surtitre} titre={t.entete.titre} intro={t.entete.intro} chevauchement fond={fondNosLocations} cadrage="50% 40%" />
+  <OngletsCatalogue lang={lang} actif="longueDuree" chevauche />
+
+  {
+    vide ? (
+      <div class="catalogue-vide">
+        <ContactPropriete
+          lang={lang}
+          surtitre={t.vide.surtitre}
+          titre={t.vide.titre}
+          texte={t.vide.texte}
+          whatsappLibelle={t.vide.whatsappLibelle}
+          whatsappMessage={t.vide.whatsapp}
+          message={t.vide.message}
+          sujet={t.vide.sujet}
+        />
+      </div>
+    ) : (
+      <section class="catalogue" aria-labelledby="grille-titre">
+        <h2 id="grille-titre" class="visually-hidden">
+          {t.titreGrille}
+        </h2>
+        {avecCarte ? (
+          <div class="catalogue__disposition">
+            <div class="catalogue__cartes">
+              <GrilleProprietes lang={lang} proprietes={proprietes} colonnes={2} titre="h3" etiquette="grille-titre" />
+            </div>
+            <div class="catalogue__carte">
+              <CarteLocations lang={lang} proprietes={proprietes} aria={t.carteAria} />
+            </div>
+          </div>
+        ) : (
+          <GrilleProprietes lang={lang} proprietes={proprietes} titre="h3" etiquette="grille-titre" />
+        )}
+      </section>
+    )
+  }
+</ProprietesLayout>
+
+<style>
+  .catalogue {
+    padding: var(--space-8) var(--space-section-x) 0;
+  }
+  .catalogue-vide {
+    padding-top: var(--space-8);
+  }
+  /* Liste à gauche, carte à droite (collante sous l'en-tête) : mêmes réglages que la page vacances. */
+  .catalogue__disposition {
+    /* TOKEN MANQUANT : hauteur de l'en-tête (114 px) + marge, pour que la carte ne colle pas à la nav. */
+    --catalogue-sous-entete: calc(114px + var(--space-5));
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    gap: var(--space-7);
+  }
+  .catalogue__cartes {
+    min-width: 0;
+  }
+  .catalogue__carte {
+    position: sticky;
+    top: var(--catalogue-sous-entete);
+    height: calc(100vh - var(--catalogue-sous-entete) - var(--space-5));
+    min-height: 420px; /* TOKEN MANQUANT : hauteur mini de la carte */
+  }
+  @media (max-width: 1024px) {
+    .catalogue__disposition {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+    .catalogue__carte {
+      position: relative;
+      top: auto;
+      order: -1; /* au-dessus de la liste */
+      height: 360px; /* TOKEN MANQUANT : hauteur de la carte en tablette / mobile */
+      min-height: 0;
+    }
+  }
+  @media (max-width: 767px) {
+    .catalogue__carte {
+      height: 300px; /* TOKEN MANQUANT */
+    }
+    .catalogue,
+    .catalogue-vide {
+      padding-top: var(--space-7);
+    }
+  }
+</style>

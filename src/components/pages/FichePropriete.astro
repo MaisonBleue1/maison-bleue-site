@@ -1,0 +1,668 @@
+---
+// Fiche d'une propriété sur notre site (vacances, longue durée, partenaire), commune aux 3 langues (voir Web/specs/catalogues.md).
+// Mise en page façon Airbnb (demande de Sasha, 2026-12-07) : fil d'Ariane, nom en H1, mosaïque de photos,
+// puis 2 colonnes : à gauche le résumé (type, lieu, chiffres sur une ligne), la description repliée
+// (« Lire la suite ») et les 10 premiers équipements ; à droite une carte qui suit le défilement :
+// encadré de réservation Lodgify, ou carte contact pour les fiches sans réservation en ligne.
+// Mobile : une colonne, la carte après le résumé, et une barre fixe en bas qui y ramène (Lodgify).
+// Enfin le bloc contact (formulaire, WhatsApp pré-rempli), qui porte l'ancre #contact.
+// Rien n'est inventé : un champ null n'est pas affiché. Sans description, la fiche porte noindex
+// et affiche un texte d'attente.
+import ProprietesLayout from '../../layouts/ProprietesLayout.astro';
+import type { Lang } from '../../i18n/config';
+import { route } from '../../i18n/routes';
+import { nomDe, type Propriete } from '../../content/proprietes';
+import { fiche } from '../../content/proprietes/fiche';
+import { catalogueVacances, catalogueLongueDuree, cataloguePartenaires } from '../../content/proprietes/catalogues';
+import GaleriePropriete from '../proprietes/GaleriePropriete.astro';
+import ContactPropriete from '../proprietes/ContactPropriete.astro';
+import { carte } from '../../content/proprietes/carte';
+import ReservationLodgify from '../proprietes/ReservationLodgify.astro';
+import Vague from '../ui/Vague.astro';
+import Bouton from '../ui/Bouton.astro';
+import { recherche } from '../../content/proprietes/recherche';
+import { cheminsFiche, lienWhatsapp, loyerFormate, prixFormate, remplir } from '../proprietes/outils';
+import Montant from '../ui/Montant.astro';
+import IconeWhatsapp from '../ui/IconeWhatsapp.astro';
+import { filAriane } from '../proprietes/donneesStructurees';
+
+interface Props {
+  lang: Lang;
+  propriete: Propriete;
+}
+const { lang, propriete: p } = Astro.props;
+const t = fiche[lang];
+const site = Astro.site ?? new URL('https://maisonbleuecr.com');
+
+const partenaire = p.catalogue === 'partenaire';
+const parCatalogue = {
+  vacances: { cle: 'vacances', sorte: 'vacances', page: catalogueVacances },
+  'longue-duree': { cle: 'longueDuree', sorte: 'longueDuree', page: catalogueLongueDuree },
+  partenaire: { cle: 'partenaires', sorte: 'partenaire', page: cataloguePartenaires },
+} as const;
+const { cle, sorte } = parCatalogue[p.catalogue];
+const pageCatalogue = parCatalogue[p.catalogue].page[lang];
+const nomCatalogue = pageCatalogue.entete.titre.map((m) => m.texte).join('');
+const alternates = cheminsFiche(p)!;
+
+const description = p.description?.[lang] ?? [];
+const equipements = p.equipements?.[lang] ?? [];
+const disponibilite = p.disponibilite?.[lang];
+const inclus = p.inclus?.[lang] ?? [];
+const aSavoir = p.aSavoir?.[lang] ?? [];
+const loyer = p.catalogue === 'longue-duree' ? loyerFormate(p, lang) : null;
+// Prix par nuit sans réservation en ligne (Casa Iscaja, saisi dans le Studio) : en tête de la carte contact.
+const prixNuit = p.lodgifyId ? null : prixFormate(p, lang);
+// Partenaires : type de séjour dans le résumé, contact par le WhatsApp Business de Maison Bleue (nouvel onglet).
+const sejour = partenaire && p.typeSejour ? carte[lang].typeSejour[p.typeSejour] : null;
+const nom = nomDe(p, lang);
+const whatsappPartenaire = partenaire ? lienWhatsapp(remplir(carte[lang].whatsapp.message, { nom: nom })) : null;
+const pluriel = (n: number, f: { one: string; other: string }) => (n > 1 ? f.other : f.one).replace('{n}', String(n));
+const chiffres = [
+  p.capacite != null && pluriel(p.capacite, t.resume.voyageurs),
+  p.chambres != null && pluriel(p.chambres, t.resume.chambres),
+  p.sallesDeBain != null && pluriel(p.sallesDeBain, t.resume.sallesDeBain),
+  p.surface != null && `${p.surface} m²`,
+].filter((c): c is string => Boolean(c));
+const EQUIPEMENTS_VISIBLES = 10;
+
+const title = p.seo?.title[lang] ?? remplir(t.seoTitre, { nom: nom, catalogue: t.surtitre[sorte] });
+const metaDescription = p.seo?.description[lang] ?? p.accroche?.[lang] ?? remplir(t.seoDescription[sorte], { nom: nom });
+const etapes = [
+  { nom: t.filAriane.accueil, chemin: route('accueil', lang) },
+  { nom: nomCatalogue, chemin: route(cle, lang) },
+  { nom: nom, chemin: alternates[lang] },
+];
+const accroche = p.accroche?.[lang];
+const reservable = Boolean(p.lodgifyId);
+---
+
+<ProprietesLayout
+  lang={lang}
+  title={title}
+  description={metaDescription}
+  alternates={alternates}
+  noindex={description.length === 0}
+  rubrique="vacances"
+  contactLocal
+  enteteOpaque
+  jsonLd={[filAriane(etapes, site)]}
+  ogImage={p.photos[0]?.src}
+  ogImageAlt={p.photos[0]?.alt[lang] || nom}
+>
+  <div class="fiche">
+    <nav class="fil" aria-label={t.filAriane.aria}>
+      <ol class="fil__liste">
+        {
+          etapes.map((e, i) => (
+            <li class="fil__etape">
+              {i < etapes.length - 1 ? <a href={e.chemin}>{e.nom}</a> : <span aria-current="page">{e.nom}</span>}
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <h1 class="fiche__nom">{nom}</h1>
+
+    <div class="fiche__galerie">
+      <GaleriePropriete lang={lang} nom={nom} photos={p.photos} />
+    </div>
+
+    <div class:list={['fiche__corps', { 'fiche__corps--reservable': reservable }]}>
+      <section class="fiche__resume" aria-labelledby="fiche-type">
+        <h2 id="fiche-type" class="fiche__type">
+          {t.surtitre[sorte]}{p.lieu && <span> · {p.lieu}</span>}
+        </h2>
+        {chiffres.length > 0 && <p class="fiche__chiffres">{chiffres.join(' · ')}</p>}
+        {disponibilite && <p class="fiche__chiffres">{t.infos.disponibilite} : {disponibilite}</p>}
+        {sejour && <p class="fiche__chiffres">{sejour}</p>}
+        {accroche && <p class="fiche__accroche">{accroche}</p>}
+      </section>
+
+      <aside class="fiche__cote">
+        <div class="fiche__collant">
+          {
+            reservable ? (
+              <ReservationLodgify lang={lang} rentalId={p.lodgifyId!} />
+            ) : (
+              <section class="fiche__carte" aria-labelledby="fiche-carte-titre">
+                <h2 id="fiche-carte-titre" class="fiche__carte-titre">
+                  {t.contact.surtitre}
+                </h2>
+                {loyer && (
+                  <p class="fiche__loyer">
+                    <strong>{loyer}</strong> {carte[lang].loyer.apres}
+                  </p>
+                )}
+                {prixNuit && (
+                  <p class="fiche__loyer">
+                    {carte[lang].prix.avant} <strong><Montant valeurs={prixNuit} /></strong> {carte[lang].prix.apres}
+                  </p>
+                )}
+                {whatsappPartenaire ? (
+                  <>
+                    <p class="fiche__carte-texte">{t.contact.textePartenaire}</p>
+                    <Bouton href={whatsappPartenaire} target="_blank" rel="noopener" data-clic-sortant={p.slug} class="fiche__carte-bouton">
+                      <IconeWhatsapp class="fiche__icone" />
+                      {carte[lang].whatsapp.action}
+                      <span class="visually-hidden"> {carte[lang].nouvelOnglet}</span>
+                    </Bouton>
+                  </>
+                ) : (
+                  <>
+                    <p class="fiche__carte-texte">{t.contact.texte}</p>
+                    <Bouton href="#contact" class="fiche__carte-bouton">
+                      {t.carteBouton}
+                    </Bouton>
+                  </>
+                )}
+              </section>
+            )
+          }
+        </div>
+      </aside>
+
+      <div class="fiche__suite">
+        {
+          description.length > 0 ? (
+            <section class="fiche__bloc" aria-labelledby="fiche-description">
+              <h2 id="fiche-description" class="fiche__titre">
+                {t.description}
+              </h2>
+              <div class="fiche__texte" id="fiche-texte" data-repli>
+                {description.map((para) => (
+                  <p>{para}</p>
+                ))}
+              </div>
+              <button
+                type="button"
+                class="fiche__plus"
+                aria-controls="fiche-texte"
+                aria-expanded="false"
+                data-deplier="fiche-texte"
+                data-libelle-ouvert={t.reduire}
+                hidden
+              >
+                {t.lireSuite}
+              </button>
+            </section>
+          ) : (
+            <section class="fiche__preparation" aria-labelledby="fiche-preparation">
+              <h2 id="fiche-preparation" class="fiche__titre">
+                {t.enPreparation.titre}
+              </h2>
+              <p class="fiche__texte">{t.enPreparation.texte}</p>
+              <Vague largeur={47} couleur="var(--color-brand-marine)" />
+            </section>
+          )
+        }
+
+        {
+          equipements.length > 0 && (
+            <section class="fiche__bloc" aria-labelledby="fiche-equipements">
+              <h2 id="fiche-equipements" class="fiche__titre">
+                {t.equipements}
+              </h2>
+              <ul class="fiche__equipements" id="fiche-equipements-liste" role="list" data-repli>
+                {equipements.map((e) => (
+                  <li>
+                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    {e}
+                  </li>
+                ))}
+              </ul>
+              {equipements.length > EQUIPEMENTS_VISIBLES && (
+                <button
+                  type="button"
+                  class="fiche__plus fiche__plus--cadre"
+                  aria-controls="fiche-equipements-liste"
+                  aria-expanded="false"
+                  data-deplier="fiche-equipements-liste"
+                  data-libelle-ouvert={t.equipementsMoins}
+                  hidden
+                >
+                  {remplir(t.equipementsTous, { n: equipements.length })}
+                </button>
+              )}
+            </section>
+          )
+        }
+
+        {
+          inclus.length > 0 && (
+            <section class="fiche__bloc" aria-labelledby="fiche-inclus">
+              <h2 id="fiche-inclus" class="fiche__titre">
+                {t.inclus}
+              </h2>
+              <ul class="fiche__equipements" role="list">
+                {inclus.map((e) => (
+                  <li>
+                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    {e}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+
+        {
+          aSavoir.length > 0 && (
+            <section class="fiche__bloc" aria-labelledby="fiche-a-savoir">
+              <h2 id="fiche-a-savoir" class="fiche__titre">
+                {t.aSavoir}
+              </h2>
+              <ul class="fiche__equipements" role="list">
+                {aSavoir.map((e) => (
+                  <li>
+                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    {typeof e === 'string' ? e : <Montant valeurs={e} />}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+
+        {partenaire && <p class="fiche__mention">{cataloguePartenaires[lang].mention}</p>}
+
+        <Bouton variante="ciel" href={route(cle, lang)} class="fiche__retour">{t.retour[sorte]}</Bouton>
+      </div>
+    </div>
+
+    {
+      reservable && (
+        <a class="fiche__barre" href="#reservation" data-barre-fiche>
+          {recherche[lang].raccourci}
+        </a>
+      )
+    }
+  </div>
+
+  <ContactPropriete
+    lang={lang}
+    surtitre={t.contact.surtitre}
+    titre={[{ texte: t.contact.titreAvant }, { texte: nom, accent: true }]}
+    texte={t.contact.texte}
+    whatsappLibelle={t.contact.whatsappLibelle}
+    whatsappMessage={remplir(t.contact.whatsappMessage, { nom })}
+    message={t.contact.message}
+    sujet={remplir(t.contact.sujet, { nom })}
+    propriete={{ nom, concerne: t.contact.concerne }}
+  />
+</ProprietesLayout>
+
+<style>
+  .fiche {
+    --fiche-sous-entete: 114px; /* TOKEN MANQUANT : hauteur de l'en-tête compact (102,8 + 2 × 5,76 px) */
+    --fiche-cote: 380px; /* largeur de la carte de réservation (mise en page) */
+    --fiche-repli: 9.5em; /* hauteur de la description repliée (environ 6 lignes) */
+    padding: calc(var(--fiche-sous-entete) + var(--space-6)) var(--space-section-x) var(--space-section-y);
+    color: var(--color-text-titre);
+  }
+
+  /* Fil d'Ariane */
+  .fil__liste {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: var(--font-size-legal);
+    line-height: var(--font-line-height-legal);
+    color: var(--color-text-discret);
+  }
+  .fil__etape {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .fil__etape + .fil__etape::before {
+    content: '›';
+    color: var(--color-brand-ciel);
+  }
+  .fil__etape a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: var(--radius-xs);
+    transition: color var(--motion-duree) var(--motion-courbe);
+  }
+  @media (hover: hover) {
+    .fil__etape a:hover {
+      color: var(--color-brand-bleu);
+    }
+  }
+
+  .fiche__nom {
+    margin-bottom: var(--space-5);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2-moyen);
+    font-weight: var(--font-weight-regular);
+    line-height: calc(var(--font-size-h2-moyen) * 1.2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+
+  /* Corps : contenu à gauche, carte collante à droite */
+  .fiche__corps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--fiche-cote);
+    grid-template-areas:
+      'resume cote'
+      'suite cote';
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(var(--space-7), 7vw, 96px);
+    margin-top: var(--space-7);
+  }
+  .fiche__resume {
+    grid-area: resume;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-bottom: var(--space-6);
+    border-bottom: var(--border-fin) solid var(--color-brand-gris-bleu);
+  }
+  .fiche__type {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-titre-service);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .fiche__chiffres {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-text-corps);
+  }
+  .fiche__accroche {
+    margin-top: var(--space-3);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .fiche__cote {
+    grid-area: cote;
+  }
+  .fiche__collant {
+    position: sticky;
+    top: calc(var(--fiche-sous-entete) + var(--space-5));
+  }
+  .fiche__suite {
+    grid-area: suite;
+    display: flex;
+    flex-direction: column;
+  }
+  .fiche__bloc {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding-block: var(--space-7);
+    border-bottom: var(--border-fin) solid var(--color-brand-gris-bleu);
+  }
+  .fiche__titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-titre-service);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .fiche__texte {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 68ch; /* longueur de ligne confortable */
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .fiche__texte.est-replie {
+    max-height: var(--fiche-repli);
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  }
+  .fiche__plus {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: var(--border-fin) solid currentColor;
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-brand-marine);
+  }
+  .fiche__plus[hidden] {
+    display: none;
+  }
+  .fiche__plus--cadre {
+    margin-top: var(--space-2);
+    padding: 0 var(--space-5);
+    border: var(--border-fin) solid var(--color-brand-marine);
+    border-radius: var(--radius-petit);
+    transition: background-color var(--motion-duree) var(--motion-courbe);
+  }
+  @media (hover: hover) {
+    .fiche__plus--cadre:hover {
+      background-color: var(--color-brand-gris-bleu);
+    }
+  }
+  .fiche__equipements {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-6);
+    width: 100%;
+    line-height: var(--font-line-height-corps-s);
+  }
+  .fiche__equipements.est-replie li:nth-child(n + 11) {
+    display: none;
+  }
+  .fiche__equipements li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .fiche__equipements svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--color-brand-bleu);
+  }
+
+  /* Loyer mensuel (longue durée) en tête de la carte contact */
+  .fiche__loyer {
+    font-size: var(--font-size-corps-s);
+  }
+  .fiche__loyer strong {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-service);
+    font-weight: var(--font-weight-regular);
+  }
+
+  /* Carte contact (fiches sans réservation en ligne) */
+  .fiche__carte {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-6);
+    border: var(--border-fin) solid var(--color-brand-ciel);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-brand-blanc);
+  }
+  .fiche__carte-titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-titre-service);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .fiche__carte-texte {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+  }
+  .fiche__carte :global(.fiche__carte-bouton) {
+    align-self: stretch;
+    justify-content: center;
+    margin-top: var(--space-2);
+    /* Libellé long (« Prix et disponibilités sur WhatsApp ») : retour à la ligne sur mobile. */
+    white-space: normal;
+    text-wrap: balance;
+    line-height: var(--font-line-height-corps-s);
+  }
+  .fiche__carte :global(.fiche__icone) {
+    flex-shrink: 0;
+    width: 1.25em;
+    height: 1.25em;
+  }
+
+  /* Fiche encore vide : carte d'attente */
+  .fiche__preparation {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-block: var(--space-7);
+    padding: var(--space-7);
+    border: var(--border-fin) solid var(--color-brand-ciel);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-brand-gris-bleu);
+    color: var(--color-brand-marine-profond);
+  }
+  .fiche__preparation .fiche__texte {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+  }
+  .fiche__preparation :global(.vague) {
+    margin-top: var(--space-2);
+  }
+
+  .fiche__mention {
+    margin-top: var(--space-7);
+    padding-left: var(--space-4);
+    border-left: var(--border-fin) solid var(--color-brand-ciel);
+    font-size: var(--font-size-legal);
+    font-style: italic;
+    line-height: var(--font-line-height-legal);
+    color: var(--color-brand-ardoise-2);
+  }
+  /* Retour au catalogue : bouton pilule de l'accueil (2026-12-12, demande de Sasha), plus de lien souligné. */
+  .fiche__retour {
+    align-self: flex-start;
+    margin-top: var(--space-6);
+  }
+
+  /* Barre fixe mobile vers l'encadré de réservation */
+  .fiche__barre {
+    display: none;
+  }
+
+  @media (max-width: 1024px) {
+    .fiche__corps {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'resume' 'cote' 'suite';
+      grid-template-rows: auto;
+    }
+    .fiche__cote {
+      padding-block: var(--space-6);
+      border-bottom: var(--border-fin) solid var(--color-brand-gris-bleu);
+    }
+    .fiche__collant {
+      position: static;
+      max-width: 480px;
+    }
+    .fiche__barre {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 56px;
+      padding: var(--space-2) var(--space-5);
+      border-top: var(--border-fin) solid var(--color-brand-ciel);
+      background-color: var(--color-surface-sombre);
+      font-size: var(--font-size-corps-s);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-inverse);
+      transition: transform var(--motion-duree) var(--motion-courbe);
+    }
+    .fiche__barre.est-cachee {
+      transform: translateY(100%);
+    }
+  }
+  @media (max-width: 767px) {
+    /* Le nom de la page suit juste en H1 : inutile de le répéter dans le fil d'Ariane. */
+    .fil__etape:last-child {
+      display: none;
+    }
+    .fiche {
+      --fiche-sous-entete: 96px; /* TOKEN MANQUANT : en-tête compact mobile (73 + 2 × 11,7 px) */
+      padding: calc(var(--fiche-sous-entete) + var(--space-4)) var(--space-entete) var(--space-section-y);
+    }
+    .fiche__nom {
+      font-size: var(--font-size-titre-carte);
+      line-height: var(--font-line-height-titre-service);
+      margin-bottom: var(--space-4);
+    }
+    .fiche__corps {
+      margin-top: var(--space-5);
+    }
+    .fiche__equipements {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .fiche__preparation {
+      padding: var(--space-6);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fiche__barre {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // « Lire la suite » / « Afficher les N équipements » : repli posé seulement avec JavaScript
+  // (sans JS, tout reste visible). Le bouton n'apparaît que si le contenu dépasse vraiment.
+  document.querySelectorAll<HTMLButtonElement>('[data-deplier]').forEach((bouton) => {
+    const cible = document.getElementById(bouton.dataset.deplier!);
+    if (!cible) return;
+    cible.classList.add('est-replie');
+    const depasse = cible.tagName === 'UL' ? cible.children.length > 10 : cible.scrollHeight > cible.clientHeight + 4;
+    if (!depasse) {
+      cible.classList.remove('est-replie');
+      return;
+    }
+    const libelleFerme = bouton.textContent!.trim();
+    bouton.hidden = false;
+    bouton.addEventListener('click', () => {
+      const ouvert = cible.classList.toggle('est-replie') === false;
+      bouton.setAttribute('aria-expanded', String(ouvert));
+      bouton.textContent = ouvert ? bouton.dataset.libelleOuvert! : libelleFerme;
+      if (!ouvert) cible.closest('section')?.scrollIntoView({ block: 'nearest' });
+    });
+  });
+
+  // Barre fixe mobile : visible tant que l'encadré de réservation n'est pas à l'écran.
+  // Le bouton WhatsApp flottant remonte d'autant (--barre-reservation-hauteur).
+  const barre = document.querySelector<HTMLElement>('[data-barre-fiche]');
+  const encadre = document.getElementById('reservation');
+  if (barre && encadre) {
+    let attente = false;
+    const maj = () => {
+      attente = false;
+      const visible = getComputedStyle(barre).display !== 'none';
+      const r = encadre.getBoundingClientRect();
+      const cachee = !visible || (r.top < window.innerHeight && r.bottom > 0);
+      barre.classList.toggle('est-cachee', cachee);
+      document.documentElement.style.setProperty('--barre-reservation-hauteur', cachee ? '0px' : `${barre.offsetHeight}px`);
+    };
+    const planifier = () => {
+      if (!attente) {
+        attente = true;
+        requestAnimationFrame(maj);
+      }
+    };
+    window.addEventListener('scroll', planifier, { passive: true });
+    window.addEventListener('resize', planifier);
+    maj();
+  }
+</script>

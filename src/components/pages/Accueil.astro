@@ -1,0 +1,57 @@
+---
+// Page d'accueil, commune aux 3 langues. Les textes vivent dans src/content/accueil/ (un fichier
+// par section, avec fr / en / es) en attendant Sanity.
+import { organisation, siteWeb } from '../seo/organisation';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { Lang } from '../../i18n/config';
+import { seo } from '../../content/accueil/seo';
+import Entete from '../sections/Entete.astro';
+import Hero from '../sections/Hero.astro';
+import Services from '../sections/Services.astro';
+import Avis from '../sections/Avis.astro';
+import Proprietes from '../sections/Proprietes.astro';
+import Dashboard from '../sections/Dashboard.astro';
+import Pourquoi from '../sections/Pourquoi.astro';
+import Guide from '../sections/Guide.astro';
+import Histoire from '../sections/Histoire.astro';
+import Contact from '../sections/Contact.astro';
+import Faq from '../sections/Faq.astro';
+import CtaFinal from '../sections/CtaFinal.astro';
+import BlogAccueil from '../sections/BlogAccueil.astro';
+import PiedDePage from '../sections/PiedDePage.astro';
+import PopupEstimation from '../sections/PopupEstimation.astro';
+import PopupEbook from '../sections/PopupEbook.astro';
+import WhatsappFlottant from '../sections/WhatsappFlottant.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const s = seo[lang];
+const site = Astro.site ?? new URL('https://maisonbleuecr.com');
+---
+
+<BaseLayout lang={lang} title={s.title} description={s.description} path="/">
+  <Fragment slot="head">
+    {[organisation(lang, site), siteWeb(lang, site)].map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+  </Fragment>
+  <Entete lang={lang} />
+  <main id="contenu">
+    <Hero lang={lang} />
+    <Proprietes lang={lang} />
+    <Services lang={lang} />
+    <Avis lang={lang} />
+    <Dashboard lang={lang} />
+    <Pourquoi lang={lang} />
+    <Guide lang={lang} />
+    <Histoire lang={lang} />
+    <Contact lang={lang} />
+    <Faq lang={lang} />
+    <BlogAccueil lang={lang} />
+    <CtaFinal lang={lang} />
+  </main>
+  <PiedDePage lang={lang} />
+  <PopupEstimation lang={lang} />
+  <PopupEbook lang={lang} />
+  <WhatsappFlottant lang={lang} />
+</BaseLayout>

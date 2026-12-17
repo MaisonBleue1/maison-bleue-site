@@ -1,0 +1,102 @@
+---
+// Section « Le blog » en fin d'accueil, entre la FAQ et la conclusion (demande de Sasha du 2026-12-09) :
+// les 3 derniers articles et un lien vers le blog. Tant que la langue n'a pas d'article traduit, on montre
+// les derniers articles en français, signalés comme tels. Section absente si le CMS est vide.
+import type { Lang } from '../../i18n/config';
+import { route } from '../../i18n/routes';
+import { articlesBlog } from '../../content/blog';
+import { textesBlog } from '../../content/blog/textes';
+import CarteArticle from '../blog/CarteArticle.astro';
+import Bouton from '../ui/Bouton.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = textesBlog[lang];
+const traduits = await articlesBlog(lang);
+const langueArticle: Lang = traduits.length >= 3 || lang === 'fr' ? lang : 'fr';
+const articles = (langueArticle === lang ? traduits : await articlesBlog('fr')).slice(0, 3);
+---
+
+{
+  articles.length > 0 && (
+    <section class="blog-accueil" aria-labelledby="blog-accueil-titre">
+      <p class="blog-accueil__surtitre" data-entree data-entree-delai="100">{t.accueil.surtitre}</p>
+      <h2 id="blog-accueil-titre" class="blog-accueil__titre" data-entree>
+        {t.accueil.titre.map((m) => (m.accent ? <span class="accent">{m.texte}</span> : m.texte))}
+      </h2>
+      {langueArticle !== lang && <p class="blog-accueil__note">{t.accueil.enFrancais}</p>}
+      <ul class="blog-accueil__grille" role="list">
+        {articles.map((a) => (
+          <li>
+            <CarteArticle lang={lang} article={a} titre="h3" langueArticle={langueArticle} />
+          </li>
+        ))}
+      </ul>
+      <Bouton variante="bleu" href={route('blog', langueArticle)}>{t.accueil.bouton}</Bouton>
+    </section>
+  )
+}
+
+<style>
+  .blog-accueil {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 var(--space-section-x) var(--space-section-y);
+    text-align: center;
+  }
+  .blog-accueil__surtitre {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-corps-s);
+    text-transform: uppercase;
+    color: var(--color-brand-ardoise-2);
+  }
+  .blog-accueil__titre {
+    padding-top: var(--space-3);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+    color: var(--color-text-titre);
+  }
+  .blog-accueil__note {
+    padding-top: var(--space-3);
+    font-size: var(--font-size-corps-s);
+    color: var(--color-brand-bleu);
+  }
+  .blog-accueil__grille {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+    width: 100%;
+    padding: var(--space-7) 0;
+    text-align: left;
+  }
+  @media (max-width: 1024px) {
+    .blog-accueil__grille {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .blog-accueil__grille li:nth-child(3) {
+      display: none;
+    }
+  }
+  @media (max-width: 767px) {
+    .blog-accueil__surtitre {
+      font-size: var(--font-size-legal);
+      line-height: var(--font-line-height-legal);
+    }
+    .blog-accueil__grille {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+      padding: var(--space-6) 0;
+    }
+    .blog-accueil__grille li:nth-child(3) {
+      display: block;
+    }
+  }
+</style>

@@ -1,0 +1,153 @@
+---
+// Bloc bleu nuit « Espace propriétaire · Dashboard propriétaire pour vous accompagner. »
+// Référence sur le site actuel : conteneur ea7018f. Capture du dashboard (image-15-1.png) à gauche,
+// texte à droite ; en mobile, image au-dessus. Le titre est en double dans le HTML actuel (desktop
+// avec retour à la ligne, mobile sans) : ici un seul h2, le retour à la ligne est masqué en mobile.
+// Le bouton « En savoir plus » mène à #contact, comme sur le site actuel.
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import { dashboard } from '../../content/accueil/dashboard';
+import Bouton from '../ui/Bouton.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dashboard[lang];
+---
+
+<section class="dashboard" aria-labelledby="dashboard-titre">
+  <div class="dashboard__visuel">
+    <Image
+      src={t.image.src}
+      alt={t.image.alt}
+      widths={[538, 797]}
+      sizes="(max-width: 767px) calc(90vw - 78px), (max-width: 1024px) 80vw, 538px"
+      class="dashboard__image"
+    />
+  </div>
+  <div class="dashboard__texte">
+    <p class="dashboard__surtitre" data-entree data-entree-delai="100">{t.surtitre}</p>
+    <h2 id="dashboard-titre" class="dashboard__titre" data-entree>
+      {t.titre.avant}<span class="accent">{t.titre.accent}</span>{' '}<br class="dashboard__coupure" />{t.titre.apres}
+    </h2>
+    <div class="dashboard__paragraphes">
+      {t.paragraphes.map((p) => <p>{p}</p>)}
+    </div>
+    <div class="dashboard__action">
+      <Bouton variante="bleu" href={t.bouton.href} class="dashboard__bouton">{t.bouton.libelle}</Bouton>
+    </div>
+  </div>
+</section>
+
+<style>
+  .dashboard {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-8);
+    width: var(--layout-bloc-sombre);
+    margin-inline: auto;
+    padding: var(--space-section-y) var(--space-section-x-sombre) var(--space-section-y) var(--space-bloc-x);
+    color: var(--color-text-inverse);
+    background-color: var(--color-surface-sombre);
+    border-radius: var(--radius-carte);
+  }
+
+  /* Colonnes de 45 % et 47 % de la largeur utile, comme sur le site actuel */
+  .dashboard__visuel {
+    flex: 0 0 45%;
+    max-width: 45%;
+  }
+  .dashboard__image {
+    width: 100%;
+    height: auto;
+  }
+
+  .dashboard__texte {
+    display: flex;
+    flex-direction: column;
+    width: 47%;
+  }
+
+  .dashboard__surtitre {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-surtitre);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-surtitre);
+    color: var(--color-text-accent);
+    text-transform: uppercase;
+  }
+
+  .dashboard__titre {
+    padding-top: var(--space-6);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+
+  .dashboard__paragraphes {
+    padding-top: var(--space-6);
+    font-size: var(--font-size-corps);
+    line-height: var(--font-line-height-corps);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .dashboard__paragraphes p {
+    margin-bottom: var(--space-3);
+  }
+
+  .dashboard__action {
+    padding-top: var(--space-3);
+  }
+
+  @media (max-width: 1024px) {
+    .dashboard {
+      flex-direction: column;
+      padding: 8vw;
+    }
+    .dashboard__visuel,
+    .dashboard__texte {
+      flex-basis: auto;
+      width: 100%;
+      max-width: 100%;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .dashboard {
+      gap: 4vw;
+      width: 90%;
+      padding: var(--space-section-x-sombre);
+    }
+    .dashboard__visuel {
+      padding-bottom: 3vw;
+    }
+    .dashboard__texte {
+      gap: 3vw;
+    }
+    .dashboard__surtitre {
+      font-size: var(--font-size-micro);
+      line-height: 1.5;
+    }
+    .dashboard__titre {
+      margin-top: -2vw;
+      padding-top: 0;
+    }
+    .dashboard__coupure {
+      display: none;
+    }
+    .dashboard__paragraphes {
+      padding-top: 2vw;
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+    .dashboard__action {
+      padding-top: 1vw;
+    }
+    .dashboard__action :global(.bouton) {
+      font-size: var(--font-size-legal);
+    }
+  }
+</style>

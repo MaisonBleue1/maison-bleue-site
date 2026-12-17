@@ -1,0 +1,181 @@
+---
+// En-tête des pages catalogue et des fiches : bloc bleu nuit arrondi, aux proportions du hero de
+// l'accueil (96 % de large, même marge haute sous l'en-tête fixe, même H1 et même vague blanche),
+// en plus court. L'en-tête du site, transparent en haut de page, flotte dessus comme sur l'accueil.
+// Contenu centré : [slot « avant » : fil d'Ariane] · sur-titre · H1 (mots en accent) · vague · intro · [slot].
+// `chevauchement` réserve en bas la moitié de la hauteur des onglets, posés à cheval sur le bord.
+import type { MorceauTitre } from '../../content/accueil/pourquoi';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Vague from '../ui/Vague.astro';
+
+interface Props {
+  surtitre: string;
+  titre: MorceauTitre[];
+  intro?: string[];
+  chevauchement?: boolean;
+  /** Titre plus petit (articles du blog : titres longs, 56 px au lieu de 72). */
+  compact?: boolean;
+  /** Photo de fond, sous un voile bleu nuit (pages « Nos locations », 2026-12-11). Sans photo : fond uni. */
+  fond?: ImageMetadata;
+  /** Cadrage de la photo (object-position). */
+  cadrage?: string;
+}
+const { surtitre, titre, intro = [], chevauchement = false, compact = false, fond, cadrage = 'center' } = Astro.props;
+---
+
+<header class:list={['entete-page', { 'entete-page--chevauchement': chevauchement, 'entete-page--compact': compact, 'entete-page--photo': fond }]}>
+  {
+    fond && (
+      <div class="entete-page__fond" aria-hidden="true">
+        <Image
+          src={fond}
+          alt=""
+          widths={[768, 1280, 1920, 2560]}
+          sizes="96vw"
+          loading="eager"
+          fetchpriority="high"
+          class="entete-page__photo"
+          style={`object-position: ${cadrage}`}
+        />
+        <span class="entete-page__voile"></span>
+      </div>
+    )
+  }
+  <slot name="avant" />
+  <p class="entete-page__surtitre">{surtitre}</p>
+  <h1 class="entete-page__titre">
+    {
+      titre.map((m) => (
+        <>
+          {m.retour && <br />}
+          {m.accent ? <span class="accent">{m.texte}</span> : m.texte}
+        </>
+      ))
+    }
+  </h1>
+  <div class="entete-page__vague">
+    <Vague largeur={59} couleur="var(--color-brand-blanc)" />
+  </div>
+  {
+    intro.length > 0 && (
+      <div class="entete-page__intro">
+        {intro.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
+    )
+  }
+  <slot />
+</header>
+
+<style>
+  .entete-page {
+    /* Hauteur de l'en-tête fixe qui recouvre le haut du bloc (182 px − 52,4 px de marge haute). */
+    --entete-page-reserve: 130px; /* TOKEN MANQUANT : recouvrement de l'en-tête fixe, desktop */
+    --entete-page-haut: 52.4px; /* TOKEN MANQUANT : même marge haute que le hero de l'accueil */
+    --entete-page-onglets: 27px; /* moitié de la hauteur des onglets (44 + 2 × 4 + 2 px) */
+    --entete-page-texte: 760px; /* largeur du texte (mise en page) */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--layout-bloc-sombre);
+    margin: var(--entete-page-haut) auto 0;
+    padding: calc(var(--entete-page-reserve) + var(--space-7)) var(--space-bloc-x) var(--space-8);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+    text-align: center;
+  }
+  .entete-page--chevauchement {
+    padding-bottom: calc(var(--space-8) + var(--entete-page-onglets));
+  }
+  /* Photo de fond : dans son propre calque arrondi (le bloc lui-même ne coupe rien, les onglets
+     posés à cheval sur le bord restent entiers). Voile du hero de l'accueil d'origine, un peu plus
+     dense au centre pour la lisibilité du titre sur le ciel. */
+  .entete-page--photo {
+    position: relative;
+    isolation: isolate;
+  }
+  .entete-page__fond {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    background-color: var(--color-surface-sombre);
+  }
+  .entete-page__photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .entete-page__voile {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(70% 70% at 50% 55%, color-mix(in srgb, var(--color-brand-nuit-3) 45%, transparent) 0%, transparent 100%),
+      linear-gradient(180deg, color-mix(in srgb, var(--color-brand-noir) 70%, transparent) 0%, color-mix(in srgb, var(--color-brand-marine-voile) 62%, transparent) 100%);
+  }
+  .entete-page__surtitre {
+    margin-bottom: var(--space-5);
+    font-size: var(--font-size-surtitre-s);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-surtitre);
+    text-transform: uppercase;
+    color: var(--color-brand-ciel-pale);
+  }
+  .entete-page__titre {
+    max-width: var(--entete-page-texte);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h1);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-h1);
+    letter-spacing: var(--font-letter-spacing-titre);
+    text-wrap: balance;
+  }
+  .entete-page--compact .entete-page__titre {
+    max-width: 960px; /* titres d'articles : lignes plus longues */
+    font-size: var(--font-size-h2);
+    line-height: var(--font-line-height-h2);
+  }
+  .entete-page__vague {
+    margin-top: var(--space-4);
+    line-height: 0;
+  }
+  .entete-page__intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: var(--entete-page-texte);
+    margin-top: var(--space-6);
+    font-size: var(--font-size-corps);
+    line-height: var(--font-line-height-corps);
+    letter-spacing: var(--font-letter-spacing-corps);
+    text-wrap: balance;
+  }
+
+  @media (max-width: 767px) {
+    .entete-page {
+      --entete-page-reserve: 78px; /* TOKEN MANQUANT : recouvrement de l'en-tête fixe, mobile (112 − 34 px) */
+      --entete-page-haut: 34px; /* TOKEN MANQUANT : marge haute du hero mobile */
+      width: 90vw;
+      padding: calc(var(--entete-page-reserve) + var(--space-7)) var(--space-entete) var(--space-7);
+    }
+    .entete-page--chevauchement {
+      padding-bottom: calc(var(--space-7) + var(--entete-page-onglets));
+    }
+    .entete-page__surtitre {
+      margin-bottom: var(--space-3);
+      font-size: var(--font-size-micro);
+      line-height: calc(var(--font-size-micro) * 1.5);
+    }
+    .entete-page__vague :global(.vague) {
+      width: 40px;
+    }
+    .entete-page__intro {
+      margin-top: var(--space-4);
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+  }
+</style>

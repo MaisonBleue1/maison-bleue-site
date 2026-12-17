@@ -1,0 +1,195 @@
+---
+// « Guide du propriétaire » : bloc bleu nuit arrondi, visuel de l'ebook + texte, 3 puces et bouton.
+// Référence : [data-id="bd5c3d7"] sur maisonbleuecr.com (relevé 1440 et 390 px).
+// Le bouton ouvre la popup ebook (PopupEbook, autre intégrateur) : contrat = attribut data-ouvrir-ebook.
+// Les valeurs en vw sont celles du site actuel quand aucun token ne correspond (mobile surtout).
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import { guide } from '../../content/accueil/guide';
+import Bouton from '../ui/Bouton.astro';
+import visuel from '../../assets/accueil/979c2bf0-bba5-4b76-9b19-3767ae6e75f5.png';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = guide[lang];
+---
+
+<section class="guide" aria-labelledby="guide-titre">
+  <div class="guide__visuel">
+    <Image
+      src={visuel}
+      alt={t.imageAlt}
+      widths={[265, 538, 800, 1024]}
+      sizes="(max-width: 767px) 68vw, (max-width: 1024px) 41vw, 538px"
+      class="guide__image"
+      loading="lazy"
+    />
+  </div>
+
+  <div class="guide__texte">
+    <p class="guide__surtitre" data-entree data-entree-delai="100">{t.surtitre}</p>
+    <h2 id="guide-titre" class="guide__titre" data-entree>
+      {
+        t.titre.map((m) => (
+          <>
+            {m.retour && <br />}
+            {m.accent ? <span class="accent guide__accent">{m.texte}</span> : m.texte}
+          </>
+        ))
+      }
+    </h2>
+    <p class="guide__intro">{t.texte}</p>
+    <ul class="guide__puces" role="list">
+      {
+        t.puces.map((puce) => (
+          <li class="guide__puce">
+            <svg class="guide__coche" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+              <path d="M173.898 439.404l-166.4-166.4c-9.997-9.997-9.997-26.206 0-36.204l36.203-36.204c9.997-9.998 26.207-9.998 36.204 0L192 312.69 432.095 72.596c9.997-9.997 26.207-9.997 36.204 0l36.203 36.204c9.997 9.997 9.997 26.206 0 36.204l-294.4 294.401c-9.998 9.997-26.207 9.997-36.204-.001z" />
+            </svg>
+            <span>{puce}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="guide__action">
+      <Bouton variante="bleu" class="guide__bouton" aria-haspopup="dialog" data-ouvrir-ebook>{t.bouton}</Bouton>
+    </div>
+  </div>
+</section>
+
+<style>
+  .guide {
+    --guide-coche: var(--color-brand-ciel-pale);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    width: var(--layout-bloc-sombre);
+    margin-inline: auto;
+    padding: var(--space-section-y) var(--space-8) var(--space-section-y) var(--space-bloc-x);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+  }
+
+  /* Visuel : 45 % de la largeur utile */
+  .guide__visuel {
+    width: 45%;
+  }
+  .guide__image {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-carte);
+  }
+
+  /* Texte : 47 % de la largeur utile */
+  .guide__texte {
+    display: flex;
+    flex-direction: column;
+    width: 47%;
+  }
+  .guide__surtitre {
+    font-size: var(--font-size-surtitre);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-surtitre);
+    text-transform: uppercase;
+    color: var(--color-text-accent);
+  }
+  .guide__titre {
+    padding-top: var(--space-6);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  /* Sur le site actuel, « Costa Rica » est en bleu ciel mais pas en italique */
+  .guide__accent {
+    font-style: normal;
+  }
+  .guide__intro {
+    padding: var(--space-6) 0 var(--space-3);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .guide__puces {
+    padding: var(--space-3) 0;
+  }
+  .guide__puce {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .guide__puce + .guide__puce {
+    margin-top: calc(var(--space-3) * 2 / 3);
+  }
+  .guide__puce:not(:last-child) {
+    padding-bottom: calc(var(--space-3) * 2 / 3);
+  }
+  /* Filet entre les puces (#1f2847 sur le site actuel, arrondi au token nuit-2) */
+  .guide__puce:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    border-top: var(--border-fin) solid var(--color-surface-sombre-2);
+  }
+  .guide__coche {
+    flex-shrink: 0;
+    width: 13px; /* mise en page : 0,8rem sur le site actuel */
+    height: 13px;
+    margin-top: var(--space-1);
+    margin-right: var(--space-1);
+    fill: var(--guide-coche);
+  }
+  .guide__action {
+    padding-top: var(--space-3);
+  }
+
+  @media (max-width: 1024px) {
+    .guide__visuel,
+    .guide__texte {
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .guide {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 5vw;
+      width: 90%;
+      padding: 12vw 11vw 20vw;
+    }
+    .guide__image {
+      border-radius: 1.2rem;
+    }
+    .guide__texte {
+      gap: 3vw;
+      padding-top: 5vw;
+    }
+    .guide__titre {
+      margin-top: -2vw;
+      padding-top: 0;
+    }
+    .guide__intro {
+      padding: 2vw 0 1vw;
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+    .guide__puces {
+      padding: 1vw 0;
+    }
+    .guide__puce {
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+    .guide__action {
+      padding-top: 1vw;
+    }
+    .guide__texte :global(.guide__bouton) {
+      font-size: var(--font-size-legal);
+    }
+  }
+</style>

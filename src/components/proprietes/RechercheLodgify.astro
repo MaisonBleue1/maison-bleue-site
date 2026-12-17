@@ -1,0 +1,174 @@
+---
+// Barre de recherche Lodgify (Portable Search Bar), page Locations de vacances uniquement.
+// Le script de Lodgify n'est chargé que si `websiteId` est renseigné (src/content/lodgify.ts) ;
+// sinon, un emplacement marqué « Barre de recherche Lodgify : identifiant à fournir » le remplace.
+// Aucune clé d'API côté navigateur. La recherche recharge notre page Locations de vacances avec les dates
+// et les voyageurs dans l'adresse (?arrival=…&departure=…&adults=…) ; la page filtre alors ses cartes
+// (CatalogueVacances.astro). Jamais de renvoi vers le portail Lodgify (décision de Sasha, 2026-12-11).
+// Couleurs : variables --ldg-psb-* et --ldg-semantic-color-* du widget, reliées à nos tokens.
+// La barre fixée en bas de l'écran au défilement (RDV du 2026-12-07) a été retirée le même jour à la
+// demande de Sasha : elle masquait trop les photos. La barre reste à sa place dans la page.
+import type { Lang } from '../../i18n/config';
+import { lodgify, lodgifyLangue } from '../../content/lodgify';
+import { recherche } from '../../content/proprietes/recherche';
+import { route } from '../../i18n/routes';
+
+interface Props {
+  lang: Lang;
+  titre: string;
+  texte: string;
+}
+const { lang, titre, texte } = Astro.props;
+const l = recherche[lang];
+const json = (v: { one: string; other: string }) => JSON.stringify(v);
+// Sans la barre finale : le widget ajoute lui-même « /?… » (sinon « //?… »).
+const pageRecherche = route('vacances', lang).replace(/\/$/, '');
+---
+
+<section class="recherche" aria-labelledby="recherche-titre">
+  <div class="recherche__texte">
+    <h2 id="recherche-titre" class="recherche__titre">{titre}</h2>
+    <p class="recherche__intro">{texte}</p>
+  </div>
+
+  <div class="recherche__barre">
+    {
+      lodgify.websiteId ? (
+        <>
+          <div
+            id="lodgify-search-bar"
+            data-website-id={lodgify.websiteId}
+            data-language-code={lodgifyLangue[lang]}
+            data-search-page-url={pageRecherche}
+            data-dates-check-in-label={l.datesArrivee}
+            data-dates-check-out-label={l.datesDepart}
+            data-guests-counter-label={l.voyageursCompteur}
+            data-guests-input-singular-label={l.voyageursSingulier}
+            data-guests-input-plural-label={l.voyageursPluriel}
+            data-location-input-label={l.lieu}
+            data-search-button-label={l.bouton}
+            data-dates-input-min-stay-tooltip-text={json(l.sejourMin)}
+            data-guests-breakdown-label={l.voyageursDetail}
+            data-adults-label={json(l.adultes)}
+            data-adults-description={l.adultesDescription}
+            data-children-label={json(l.enfants)}
+            data-children-description={l.enfantsDescription}
+            data-children-not-allowed-label={l.enfantsRefuses}
+            data-infants-label={json(l.bebes)}
+            data-infants-description={l.bebesDescription}
+            data-infants-not-allowed-label={l.bebesRefuses}
+            data-pets-label={json(l.animaux)}
+            data-pets-not-allowed-label={l.animauxRefuses}
+            data-done-label={l.termine}
+            data-new-tab="false"
+            data-version="stable"
+            data-hide-location
+          />
+          <script is:inline src="https://app.lodgify.com/portable-search-bar/stable/renderPortableSearchBar.js" defer />
+        </>
+      ) : (
+        <p class="recherche__emplacement" data-emplacement="lodgify">
+          {l.aFournir}
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  /* Variables du widget Lodgify, sur :root car ses fenêtres (dates, voyageurs) s'ouvrent hors de la barre. */
+  :global(:root) {
+    --ldg-psb-background: var(--color-brand-blanc);
+    --ldg-psb-border-radius: var(--radius-petit);
+    --ldg-psb-box-shadow: none;
+    --ldg-psb-padding: var(--space-3);
+    --ldg-psb-input-background: var(--color-brand-blanc);
+    --ldg-psb-button-border-radius: var(--radius-pilule);
+    --ldg-psb-color-primary: var(--color-brand-ciel);
+    --ldg-psb-color-primary-lighter: var(--color-brand-gris-bleu);
+    --ldg-psb-color-primary-darker: var(--color-brand-bleu);
+    --ldg-psb-color-primary-contrast: var(--color-brand-blanc);
+    --ldg-semantic-color-primary: var(--color-brand-ciel);
+    --ldg-semantic-color-primary-lighter: var(--color-brand-gris-bleu);
+    --ldg-semantic-color-primary-darker: var(--color-brand-bleu);
+    --ldg-semantic-color-primary-contrast: var(--color-brand-blanc);
+    /* Au-dessus de l'en-tête fixe (z-index 100) et du bouton WhatsApp (90). */
+    --ldg-component-modal-z-index: 200;
+  }
+
+  .recherche {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    align-items: center;
+    gap: var(--space-7);
+    padding: var(--space-6) var(--space-7);
+    border: var(--border-fin) solid var(--color-brand-ciel);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-brand-blanc);
+    color: var(--color-text-titre);
+  }
+  .recherche__titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-titre-service);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .recherche__intro {
+    margin-top: var(--space-2);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    letter-spacing: var(--font-letter-spacing-corps-s);
+  }
+  /* Bouton de dates du widget : ses deux moitiés font 150 px fixes et dépassaient de l'écran sur 375 px.
+     150 px gardés comme base (barre en ligne, dès ~1250 px : le bouton garde ses 300 px), mais elles
+     peuvent rétrécir quand la barre est empilée (tablette, mobile). Une base à 0 écrasait le bouton à
+     67 px en ligne (vu le 2026-12-07).
+     Sélecteurs de structure (classes left / right du widget), jamais les classes css-xxxx générées. */
+  .recherche__barre :global(#portable-search-bar button > .left),
+  .recherche__barre :global(#portable-search-bar button > .right) {
+    flex: 0 1 150px; /* largeur d'origine du widget */
+    width: 150px;
+    min-width: 0;
+  }
+  /* Leurs 40 px de marge à droite coupaient « Arrivée » une fois rétrécies : marge normale à gauche,
+     place gardée à droite pour le bouton « effacer les dates » (absolu, affiché une fois les dates choisies). */
+  .recherche__barre :global(#portable-search-bar button > .left) {
+    padding-inline-end: var(--space-3);
+  }
+  .recherche__barre :global(#portable-search-bar button > .right) {
+    padding-inline-end: var(--space-6);
+  }
+  .recherche__barre :global(#lodgify-search-bar) {
+    width: 100%;
+  }
+
+  .recherche__emplacement {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 72px; /* mise en page : hauteur de la barre Lodgify */
+    padding: var(--space-4) var(--space-5);
+    border: var(--border-fin) dashed var(--color-brand-bleu);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-surface-page);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-brand-ardoise-2);
+    text-align: center;
+  }
+
+  @media (max-width: 1024px) {
+    .recherche {
+      grid-template-columns: minmax(0, 1fr); /* pas 1fr : le widget Lodgify élargissait la page sur mobile */
+      gap: var(--space-5);
+    }
+  }
+  @media (max-width: 767px) {
+    .recherche {
+      padding: var(--space-5) var(--space-5) var(--space-6);
+      border-radius: var(--radius-moyen);
+    }
+  }
+</style>

@@ -1,0 +1,9 @@
+---
+// Liste du blog (fr) : toutes catégories, catégories, pagination. Voir components/blog/chemins.ts.
+import BlogListe from '../../components/pages/BlogListe.astro';
+import { cheminsListe } from '../../components/blog/chemins';
+
+export const getStaticPaths = () => cheminsListe('fr');
+---
+
+<BlogListe {...(Astro.props as Parameters<typeof BlogListe>[0])} />

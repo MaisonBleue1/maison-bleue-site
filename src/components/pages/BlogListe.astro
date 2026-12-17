@@ -1,0 +1,130 @@
+---
+// Liste du blog, commune aux 3 langues : toutes catégories (/blog/) ou une catégorie
+// (/blog/categorie/x/), 12 articles par page (/page/2/…). En-tête bleu nuit comme les catalogues,
+// catégories en pilule à cheval, grille de cartes (3 colonnes, 2 en tablette, 1 en mobile).
+// Langue sans article traduit : message et lien vers le blog en français.
+import ProprietesLayout from '../../layouts/ProprietesLayout.astro';
+import type { Lang } from '../../i18n/config';
+import { langs } from '../../i18n/config';
+import { route, routeBlog } from '../../i18n/routes';
+import type { Article, Categorie } from '../../content/blog';
+import { textesBlog } from '../../content/blog/textes';
+import EntetePage from '../proprietes/EntetePage.astro';
+import FiltresBlog from '../blog/FiltresBlog.astro';
+import CarteArticle from '../blog/CarteArticle.astro';
+import Pagination from '../blog/Pagination.astro';
+import Bouton from '../ui/Bouton.astro';
+import { filAriane } from '../proprietes/donneesStructurees';
+
+interface Props {
+  lang: Lang;
+  articles: Article[];
+  categories: Categorie[];
+  /** Catégorie affichée (page de catégorie). */
+  categorie?: Categorie;
+  page: number;
+  total: number;
+  /** Langues où cette même page existe (hreflang). */
+  langues: readonly Lang[];
+}
+const { lang, articles, categories, categorie, page, total, langues } = Astro.props;
+const t = textesBlog[lang];
+const site = Astro.site ?? new URL('https://maisonbleuecr.com');
+const alternates = Object.fromEntries(langs.map((l) => [l, langues.includes(l) ? routeBlog(l, categorie?.slug, page) : routeBlog(l)])) as Record<Lang, string>;
+const nomCategorie = categorie?.nom[lang];
+const suffixe = page > 1 ? ` (${t.page(page)})` : '';
+const title = nomCategorie ? `${t.titreCategorie(nomCategorie)}${suffixe} | Maison Bleue` : page > 1 ? t.seo.title.replace(' | ', `${suffixe} | `) : t.seo.title;
+// Description propre à chaque page de liste (catégorie, numéro de page) : sinon toutes les pages de liste
+// partagent la même et Google les traite comme des doublons (32 pages au contrôle du 2026-12-16).
+const precision = [nomCategorie && t.titreCategorie(nomCategorie), page > 1 && t.page(page)].filter(Boolean).join(', ');
+const description = precision ? `${precision.charAt(0).toUpperCase()}${precision.slice(1)}. ${t.seo.description}` : t.seo.description;
+const etapes = [
+  { nom: t.filAriane.accueil, chemin: route('accueil', lang) },
+  { nom: t.filAriane.blog, chemin: route('blog', lang) },
+  ...(categorie ? [{ nom: nomCategorie!, chemin: routeBlog(lang, categorie.slug) }] : []),
+];
+const titreEntete = nomCategorie ? [{ texte: nomCategorie, accent: true }] : t.entete.titre;
+---
+
+<ProprietesLayout
+  lang={lang}
+  title={title}
+  description={description}
+  alternates={alternates}
+  hreflangs={langues}
+  rubrique="blog"
+  pageRubrique={!categorie && page === 1}
+  noindex={articles.length === 0}
+  jsonLd={etapes.length > 2 ? [filAriane(etapes, site)] : []}
+>
+  <EntetePage surtitre={t.entete.surtitre} titre={titreEntete} intro={categorie ? [] : [t.entete.intro]} chevauchement={categories.length > 0} />
+  {categories.length > 0 && <FiltresBlog lang={lang} categories={categories} active={categorie?.slug} />}
+
+  <section class="blog" aria-labelledby="blog-titre">
+    <h2 id="blog-titre" class="visually-hidden">{nomCategorie ? t.titreCategorie(nomCategorie) : t.titreListe}</h2>
+    {
+      articles.length > 0 ? (
+        <ul class="blog__grille" role="list">
+          {articles.map((a) => (
+            <li>
+              <CarteArticle lang={lang} article={a} titre="h3" />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="blog__vide">
+          <p class="blog__vide-titre">{t.vide.titre}</p>
+          <p>{t.vide.texte}</p>
+          <Bouton variante="bleu" href={lang === 'fr' ? route('accueil', lang) : route('blog', 'fr')} hreflang={lang === 'fr' ? undefined : 'fr-FR'}>
+            {t.vide.lien}
+          </Bouton>
+        </div>
+      )
+    }
+    <Pagination lang={lang} page={page} total={total} categorie={categorie?.slug} />
+  </section>
+</ProprietesLayout>
+
+<style>
+  .blog {
+    padding: var(--space-8) var(--space-section-x) 0;
+  }
+  .blog__grille {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+  .blog__vide {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 560px;
+    margin-inline: auto;
+    padding-block: var(--space-7);
+    text-align: center;
+  }
+  .blog__vide-titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    line-height: 1.2;
+    color: var(--color-text-titre);
+  }
+  .blog__vide :global(.bouton) {
+    margin-top: var(--space-3);
+  }
+  @media (max-width: 1024px) {
+    .blog__grille {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .blog {
+      padding-top: var(--space-7);
+    }
+    .blog__grille {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+  }
+</style>

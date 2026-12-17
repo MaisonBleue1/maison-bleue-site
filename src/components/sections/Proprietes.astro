@@ -1,0 +1,110 @@
+---
+// « Nos locations de vacances » (nouvelle section, absente du site actuel), juste sous le hero
+// (demande de Sasha du 2026-12-07 ; avant : entre « Pour que vos voyageurs reviennent » et le Dashboard). Cartes misesEnAvant(), puis « Voir toutes nos propriétés ».
+// Les partenaires n'y apparaissent jamais. Déplaçable tel quel ailleurs dans Accueil.astro.
+// RDV du 2026-12-07 : 3 maisons affichées en entier, sans défilement (Domaine Casa Suave, Samara Vista
+// Lodge, Casa Iscaja), bouton centré sous les cartes. Titre aligné à gauche comme « Nos services ».
+import type { Lang } from '../../i18n/config';
+import { route } from '../../i18n/routes';
+import { misesEnAvant } from '../../content/proprietes';
+import { proprietesAccueil } from '../../content/accueil/proprietes';
+import Bouton from '../ui/Bouton.astro';
+import GrilleProprietes from '../proprietes/GrilleProprietes.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = proprietesAccueil[lang];
+const cartes = misesEnAvant().slice(0, 3);
+---
+
+{
+  cartes.length > 0 && (
+    <section class="proprietes" aria-labelledby="proprietes-titre">
+      <div class="proprietes__texte">
+        <p class="proprietes__surtitre" data-entree data-entree-delai="100">
+          {t.surtitre}
+        </p>
+        <h2 id="proprietes-titre" class="proprietes__titre" data-entree>
+          {t.titre.map((m) => (m.accent ? <span class="accent">{m.texte}</span> : m.texte))}
+        </h2>
+        <p class="proprietes__intro">{t.texte}</p>
+      </div>
+      <GrilleProprietes lang={lang} proprietes={cartes} colonnes={3} titre="h3" etiquette="proprietes-titre" class="proprietes__grille" />
+      <div class="proprietes__action">
+        <Bouton variante="ciel" href={route('vacances', lang)}>
+          {t.bouton}
+        </Bouton>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .proprietes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'texte'
+      'grille'
+      'action';
+    gap: var(--space-7);
+    /* Mêmes marges que « Nos services », qui la suit. */
+    padding: var(--space-8) var(--space-section-x) var(--space-6);
+    color: var(--color-text-titre);
+  }
+  .proprietes__texte {
+    grid-area: texte;
+    display: flex;
+    flex-direction: column;
+  }
+  .proprietes__surtitre {
+    font-size: var(--font-size-surtitre);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-surtitre);
+    text-transform: uppercase;
+  }
+  .proprietes__titre {
+    padding-top: var(--space-6);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .proprietes__intro {
+    padding-top: var(--space-6);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .proprietes :global(.proprietes__grille) {
+    grid-area: grille;
+  }
+  .proprietes__action {
+    grid-area: action;
+    display: flex;
+    justify-content: center;
+  }
+
+  @media (max-width: 767px) {
+    .proprietes {
+      gap: var(--space-6);
+      padding-top: 10vw; /* comme « Nos services » en mobile */
+    }
+    .proprietes__texte {
+      gap: 3vw;
+    }
+    .proprietes__surtitre {
+      font-size: var(--font-size-micro);
+      line-height: calc(var(--font-size-micro) * 1.5);
+    }
+    .proprietes__titre {
+      margin-top: -2vw;
+      padding-top: 0;
+    }
+    .proprietes__intro {
+      padding-top: 2vw;
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+  }
+</style>

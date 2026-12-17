@@ -1,0 +1,135 @@
+/* Généré par webdiiv/scripts/tokens_to_css.py depuis tokens.json : ne pas modifier à la main. */
+:root {
+  --color-brand-fond: #fffbf2;
+  --color-brand-creme: #fff9e6;
+  --color-brand-creme-2: #f8f0db;
+  --color-brand-nuit: #171f3a;
+  --color-brand-nuit-2: #232c4b;
+  --color-brand-marine: #012b46;
+  --color-brand-marine-profond: #001f49;
+  --color-brand-ciel: #7fa8e0;
+  --color-brand-bleu: #557aac;
+  --color-brand-ardoise: #364c69;
+  --color-brand-ardoise-2: #355f75;
+  --color-brand-gris-bleu: #d6e0ec;
+  --color-brand-gris-bleu-2: #a0a8c4;
+  --color-brand-etoile: #ffd700;
+  --color-brand-whatsapp: #25d366;
+  --color-brand-gris: #949494;
+  --color-brand-gris-clair: #dadada;
+  --color-brand-blanc: #ffffff;
+  --color-brand-anthracite: #353535;
+  --color-brand-ciel-pale: #8ab7ce;
+  --color-brand-ciel-gris: #7eadbb;
+  --color-brand-nuit-3: #0f1626;
+  --color-brand-marine-voile: #023c61;
+  --color-brand-noir: #000000;
+  --color-brand-gris-moyen: #b6b6b6;
+  --color-brand-gris-menu: #c5c5c5;
+  --color-brand-taupe: #a38a8a;
+  --color-brand-blanc-casse: #f7f1f1;
+  --color-brand-champ: #f5f7ea;
+  --color-brand-rouge-notif: #ff0000;
+  --color-text-titre: var(--color-brand-marine);
+  --color-text-corps: var(--color-brand-marine);
+  --color-text-inverse: var(--color-brand-blanc);
+  --color-text-accent: var(--color-brand-ciel);
+  --color-text-discret: var(--color-brand-gris);
+  --color-surface-page: var(--color-brand-fond);
+  --color-surface-sombre: var(--color-brand-nuit);
+  --color-surface-sombre-2: var(--color-brand-nuit-2);
+  --color-focus: var(--color-brand-ciel);
+  --color-etat-erreur: #c0392b;
+  --color-etat-succes: #2e7d4f;
+  --font-family-titre: "Editorial Old", "Times New Roman", serif;
+  --font-family-texte: Montserrat, "Helvetica Neue", Arial, sans-serif;
+  --font-size-h1: 72px;
+  --font-size-h2: 56px;
+  --font-size-h2-moyen: 40px;
+  --font-size-titre-carte: 28.8px;
+  --font-size-titre-service: 25.6px;
+  --font-size-surtitre: 21.6px;
+  --font-size-surtitre-s: 20.16px;
+  --font-size-citation: 17.6px;
+  --font-size-corps: 16px;
+  --font-size-corps-s: 14.4px;
+  --font-size-legal: 12.8px;
+  --font-size-bouton-s: 11.52px;
+  --font-size-micro: 11.2px;
+  --font-size-bouton-mobile: 12.8px;
+  --font-line-height-h1: 72px;
+  --font-line-height-h2: 64px;
+  --font-line-height-titre-carte: 28.8px;
+  --font-line-height-titre-service: 32px;
+  --font-line-height-surtitre: 32.4px;
+  --font-line-height-citation: 26.4px;
+  --font-line-height-corps: 24px;
+  --font-line-height-corps-s: 21.6px;
+  --font-line-height-legal: 19.2px;
+  --font-letter-spacing-titre: 0.8px;
+  --font-letter-spacing-corps: 0.48px;
+  --font-letter-spacing-corps-s: 0.432px;
+  --font-letter-spacing-menu: 0.72px;
+  --font-letter-spacing-micro: 2.5px;
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --space-section-y: 144px;
+  /* Marge latérale de tout le site = marge du hero et des blocs sombres (largeur 96 % → 2 % de chaque côté),
+     demande de Sasha du 2026-12-09 ; avant : 115,2 px relevés sur le site WordPress. */
+  --space-section-x: 2vw;
+  /* Marge intérieure des blocs sombres arrondis (hero, en-têtes de page, dashboard, guide, contact) : inchangée. */
+  --space-bloc-x: 115.2px;
+  --space-section-x-sombre: 72px;
+  --space-entete: 43.2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 14.4px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 28.8px;
+  --space-7: 43.2px;
+  --space-8: 72px;
+  --radius-carte: 32px;
+  --radius-moyen: 24px;
+  --radius-petit: 16px;
+  --radius-xs: 8px;
+  --radius-pilule: 999px;
+  --border-fin: 1px;
+  --border-carte-haut: 7px;
+  --layout-bloc-sombre: 96%;
+  --layout-hero-hauteur: max(560px, 93svh); /* 93 % de la hauteur d'écran, comme le site actuel (837 px fixes avant le 2026-12-09 : le bas du hero sortait de l'écran) */
+  --motion-duree: 300ms;
+  --motion-duree-lente: 600ms;
+  --motion-courbe: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-duree-entree: 2000ms;
+  --motion-duree-1200: 1200ms;
+  --motion-duree-500: 500ms;
+  --motion-duree-400: 400ms;
+}
+@media (max-width: 767px) {
+  :root {
+    --font-size-h1: 32px;
+    --font-size-h2: 32px;
+    --font-size-h2-moyen: 32px;
+    --font-size-titre-carte: 24px;
+    --font-size-surtitre: 14.4px;
+    --font-size-surtitre-s: 14.4px;
+    --font-size-citation: 16px;
+    --font-size-corps: 14.4px;
+    --font-line-height-h1: 32px;
+    --font-line-height-h2: 40px;
+    --font-line-height-titre-carte: 24px;
+    --font-line-height-surtitre: 21.6px;
+    --font-line-height-citation: 24px;
+    --font-line-height-corps: 21.6px;
+    --space-section-y: 78px;
+    --space-section-x: 5vw; /* hero et blocs sombres à 90 vw en mobile ; avant : 46,8 px */
+    --space-bloc-x: 46.8px;
+    --space-section-x-sombre: 39px;
+    --space-entete: 19.5px;
+    --layout-hero-hauteur: max(560px, 93svh);
+  }
+}

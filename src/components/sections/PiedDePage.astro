@@ -1,0 +1,210 @@
+---
+// Pied de page (refait le 2026-12-09, demande de Sasha) : bande bleu nuit, 4 colonnes (logo et présentation
+// avec Instagram et WhatsApp ; liens du site ; locations ; contact), puis barre du bas : mention et langue.
+// En tablette : 2 colonnes ; en mobile : colonnes empilées.
+// Le lien « Blog » vient du menu de l'en-tête (2026-12-09).
+import { Image } from 'astro:assets';
+import { localize, type Lang } from '../../i18n/config';
+import { route } from '../../i18n/routes';
+import { piedDePage, email } from '../../content/accueil/piedDePage';
+import { entete, type LienMenu } from '../../content/accueil/entete';
+import { contact } from '../../content/accueil/contact';
+import logo from '../../assets/logo-maison-bleue-blanc.png';
+import IconeWhatsapp from '../ui/IconeWhatsapp.astro';
+import SelecteurLangue from './entete/SelecteurLangue.astro';
+
+interface Props {
+  lang: Lang;
+  /** Chemins de la page courante dans les 3 langues ; absent sur l'accueil. */
+  alternates?: Record<Lang, string>;
+}
+const { lang, alternates } = Astro.props;
+const t = piedDePage[lang];
+const e = entete[lang];
+const c = contact[lang];
+const accueil = localize('/', lang);
+const surAccueil = alternates === undefined;
+const lienMenu = (lien: LienMenu) => ('page' in lien ? route(lien.page, lang) : surAccueil ? lien.href : `${accueil}${lien.href}`);
+---
+
+<footer class="pied" aria-label={t.aria.pied}>
+  <div class="pied__colonnes">
+    <div class="pied__marque">
+      <a class="pied__logo" href={accueil}>
+        <Image src={logo} alt={e.logoAlt} widths={[160, 320]} sizes="160px" class="pied__logo-img" />
+      </a>
+      <p class="pied__presentation">{t.presentation}</p>
+      <ul class="pied__reseaux" role="list" aria-label={t.aria.reseaux}>
+        <li>
+          <a class="pied__reseau" href={c.instagram.href} target="_blank" rel="noopener" aria-label={`Instagram ${c.instagram.valeur}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" /></svg>
+          </a>
+        </li>
+        <li>
+          <a class="pied__reseau" href={c.whatsapp.href} target="_blank" rel="noopener" aria-label={`WhatsApp ${c.whatsapp.valeur}`}>
+            <IconeWhatsapp />
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <nav class="pied__colonne" aria-labelledby="pied-site">
+      <p id="pied-site" class="pied__titre">{t.titres.site}</p>
+      <ul role="list">
+        {e.menu.map((lien) => (<li><a class="pied__lien" href={lienMenu(lien)}>{lien.libelle}</a></li>))}
+      </ul>
+    </nav>
+
+    <nav class="pied__colonne" aria-labelledby="pied-locations">
+      <p id="pied-locations" class="pied__titre">{t.titres.locations}</p>
+      <ul role="list">
+        <li><a class="pied__lien" href={route('vacances', lang)}>{t.locations.vacances}</a></li>
+        <li><a class="pied__lien" href={route('longueDuree', lang)}>{t.locations.longueDuree}</a></li>
+        <li><a class="pied__lien" href={route('partenaires', lang)}>{t.locations.partenaires}</a></li>
+      </ul>
+    </nav>
+
+    <div class="pied__colonne">
+      <p class="pied__titre">{t.titres.contact}</p>
+      <ul role="list">
+        <li><a class="pied__lien" href={c.whatsapp.href} target="_blank" rel="noopener">WhatsApp {c.whatsapp.valeur}</a></li>
+        <li><a class="pied__lien" href={`mailto:${email}`}>{email}</a></li>
+        <li class="pied__adresse">{t.adresse}</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pied__bas">
+    <p class="pied__mention">{t.mention}</p>
+    <SelecteurLangue lang={lang} alternates={alternates} id="langue-pied" libelle={t.aria.choisirLangue} class="pied__langue" />
+  </div>
+</footer>
+
+<style>
+  .pied {
+    /* Contenu aligné sur celui de l'en-tête (marge du site + marge intérieure de la barre). */
+    padding: var(--space-8) calc(var(--space-section-x) + var(--space-entete)) var(--space-5);
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+  }
+  .pied__colonnes {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+    gap: var(--space-7);
+    padding-bottom: var(--space-7);
+  }
+  .pied__logo {
+    display: inline-block;
+  }
+  .pied__logo-img {
+    width: 160px;
+    height: auto;
+  }
+  .pied__presentation {
+    max-width: 320px; /* TOKEN MANQUANT : largeur de la présentation */
+    padding-top: var(--space-5);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-brand-gris-clair);
+  }
+  .pied__reseaux {
+    display: flex;
+    gap: var(--space-3);
+    padding-top: var(--space-5);
+  }
+  .pied__reseau {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: var(--border-fin) solid color-mix(in srgb, var(--color-brand-blanc) 30%, transparent);
+    border-radius: 50%;
+    color: var(--color-text-inverse);
+    transition:
+      background-color var(--motion-duree) var(--motion-courbe),
+      border-color var(--motion-duree) var(--motion-courbe),
+      color var(--motion-duree) var(--motion-courbe);
+  }
+  .pied__reseau :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+  .pied__titre {
+    padding-bottom: var(--space-4);
+    font-size: var(--font-size-surtitre-s);
+    font-weight: var(--font-weight-medium);
+    line-height: calc(var(--font-size-surtitre-s) * 1.5);
+    text-transform: uppercase;
+    color: var(--color-brand-ciel);
+  }
+  .pied__colonne ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .pied__lien,
+  .pied__adresse {
+    display: inline-block;
+    padding-block: var(--space-1);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-brand-gris-clair);
+    overflow-wrap: anywhere;
+  }
+  .pied__lien {
+    transition: color var(--motion-duree) var(--motion-courbe);
+  }
+  .pied__bas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: var(--border-fin) solid color-mix(in srgb, var(--color-brand-blanc) 15%, transparent);
+  }
+  .pied__mention {
+    font-size: var(--font-size-legal);
+    line-height: var(--font-line-height-legal);
+    color: var(--color-brand-gris-clair);
+  }
+  /* Le menu des langues s'ouvre vers le haut, en bas de page. */
+  .pied :global(.pied__langue .langue__liste) {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+  }
+  @media (hover: hover) {
+    .pied__lien:hover {
+      color: var(--color-text-inverse);
+    }
+    .pied__reseau:hover {
+      border-color: var(--color-brand-ciel);
+      background-color: var(--color-brand-ciel);
+      color: var(--color-brand-marine);
+    }
+  }
+  .pied__lien:focus-visible,
+  .pied__reseau:focus-visible,
+  .pied__logo:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 1024px) {
+    .pied__colonnes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .pied {
+      padding: var(--space-section-y) calc(var(--space-section-x) + var(--space-entete)) var(--space-4);
+    }
+    /* Mobile : présentation et contact sur toute la largeur, les deux listes de liens côte à côte. */
+    .pied__colonnes {
+      gap: var(--space-6) var(--space-4);
+    }
+    .pied__marque,
+    .pied__colonne:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

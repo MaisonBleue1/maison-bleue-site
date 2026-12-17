@@ -1,0 +1,388 @@
+---
+// Section « Nos services » (#services). Référence : #services sur maisonbleuecr.com (conteneur ae1e610).
+// 6 cartes bleu nuit (bordure haute bleu ciel de 7 px) avec une icône Lottie, un titre et un bouton
+// « En savoir plus ». Le détail (4 points) se révèle dans la carte, comme sur le site actuel :
+//   - desktop : au survol (fond blanc, icône masquée, titre bleu ciel, liste qui se déroule) ;
+//     le bouton ouvre aussi la carte au clic et au clavier ;
+//   - mobile (≤ 767 px) : accordéon, une seule carte ouverte à la fois (snippet WPCode 6340).
+// Les Lottie ne se chargent que quand la section approche de l'écran, se jouent en boucle tant
+// qu'elle est visible et restent figées si prefers-reduced-motion.
+import type { Lang } from '../../i18n/config';
+import { services } from '../../content/accueil/services';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = services[lang];
+---
+
+<section id="services" class="services" aria-labelledby="services-titre">
+  <p class="services__surtitre" data-entree data-entree-delai="100">{t.surtitre}</p>
+  <h2 id="services-titre" class="services__titre" data-entree>
+    {t.titre.avant}<span class="accent">{t.titre.accent}</span>{t.titre.apres}
+  </h2>
+  <p class="services__intro">{t.intro}</p>
+
+  <ul class="services__grille" data-services>
+    {
+      t.services.map((service, i) => (
+        <li class="carte" data-carte>
+          <div class="carte__icone" aria-hidden="true">
+            <div class="carte__lottie" data-lottie={`/lottie/${service.lottie}`} />
+          </div>
+          <h3 class="carte__titre" id={`service-titre-${i}`}>
+            {service.titre}
+          </h3>
+          <button
+            type="button"
+            class="carte__bouton"
+            aria-expanded="false"
+            aria-controls={`service-detail-${i}`}
+            aria-describedby={`service-titre-${i}`}
+          >
+            {t.enSavoirPlus}
+          </button>
+          <ul class="carte__liste" id={`service-detail-${i}`}>
+            {service.points.map((point) => (
+              <li class="carte__point">
+                <svg class="carte__tiret" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
+                  <path d="M416 208H32c-17.67 0-32 14.33-32 32v32c0 17.67 14.33 32 32 32h384c17.67 0 32-14.33 32-32v-32c0-17.67-14.33-32-32-32z" />
+                </svg>
+                <span><strong>{point.fort}</strong>{point.suite}</span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .services {
+    --services-tiret: var(--color-brand-ciel-pale);
+    --services-filet: var(--color-brand-blanc-casse);
+    --services-intro-mobile: 4vw;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-8) var(--space-section-x) var(--space-6);
+    color: var(--color-text-titre);
+  }
+
+  .services__surtitre {
+    font-family: var(--font-family-texte);
+    font-size: var(--font-size-surtitre);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-surtitre);
+    text-transform: uppercase;
+  }
+
+  .services__titre {
+    /* 21vw de retrait à droite, comme sur le site actuel (titre sur 2 lignes à 1440) */
+    padding-right: 21vw;
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+
+  .services__intro {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-corps);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+
+  /* Grille 3 × 2 : cartes de 31 % réparties sur la largeur ; une carte ouverte s'allonge seule. */
+  .services__grille {
+    display: grid;
+    grid-template-columns: repeat(3, 31%);
+    justify-content: space-between;
+    align-items: start;
+    row-gap: var(--space-6);
+  }
+
+  .carte {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--space-1) * 3);
+    padding: calc(var(--space-4) * 2);
+    background-color: var(--color-surface-sombre);
+    border: var(--border-fin) solid var(--color-brand-ciel);
+    border-top-width: var(--border-carte-haut);
+    border-radius: var(--radius-carte);
+    transition: background-color var(--motion-duree) ease;
+  }
+  /* Prolonge la zone de survol sous la carte (évite le clignotement entre deux cartes) */
+  .carte::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--space-5) * -1);
+    height: var(--space-5);
+  }
+
+  .carte__icone {
+    /* Lottie de 50 px dans une boîte de 56 px de haut, comme le widget Elementor */
+    width: 50px;
+    height: 56px;
+    max-height: 56px;
+    overflow: hidden;
+    transition:
+      opacity var(--motion-duree) ease,
+      transform var(--motion-duree) ease,
+      max-height var(--motion-duree) ease,
+      margin var(--motion-duree) ease;
+  }
+  .carte__lottie {
+    width: 50px;
+    height: 50px;
+  }
+
+  .carte__titre {
+    width: 100%;
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-service);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-titre-service);
+    color: var(--color-text-inverse);
+    transition: color var(--motion-duree) ease;
+  }
+
+  .carte__bouton {
+    position: relative;
+    /* -1vw sur le site actuel (-14,4 px à 1440, -3,9 px à 390) */
+    margin-top: -1vw;
+    font-family: var(--font-family-texte);
+    font-size: var(--font-size-micro);
+    font-weight: var(--font-weight-medium);
+    /* 32 px de hauteur de ligne, comme le titre Elementor d'origine */
+    line-height: var(--font-line-height-titre-service);
+    color: var(--color-text-inverse);
+    text-decoration: underline;
+    text-align: left;
+  }
+  /* Cible tactile de 44 px sans changer la mise en page */
+  .carte__bouton::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--space-1) * -1.5) calc(var(--space-2) * -1);
+  }
+
+  .carte__liste {
+    width: 100%;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(var(--space-4));
+    transition:
+      opacity var(--motion-duree) ease,
+      transform var(--motion-duree) ease,
+      max-height var(--motion-duree) ease,
+      visibility 0s linear var(--motion-duree);
+  }
+
+  .carte__point {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-corps-s);
+    letter-spacing: var(--font-letter-spacing-corps-s);
+    color: var(--color-text-corps);
+  }
+  .carte__point:not(:last-child) {
+    padding-bottom: var(--space-2);
+  }
+  .carte__point:not(:first-child) {
+    margin-top: var(--space-2);
+  }
+  .carte__point:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    border-top: var(--border-fin) solid var(--services-filet);
+  }
+  .carte__point > span {
+    /* Retrait de 5 px entre le tiret et le texte (liste d'icônes Elementor) */
+    padding-left: calc(var(--space-1) * 1.25);
+  }
+  .carte__point strong {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .carte__tiret {
+    position: relative;
+    top: var(--space-1);
+    flex-shrink: 0;
+    width: calc(var(--space-4) * 0.8);
+    height: calc(var(--space-4) * 0.8);
+    margin-right: calc(var(--space-4) * 0.2);
+    fill: var(--services-tiret);
+  }
+
+  /* Carte ouverte : bouton (clic, clavier, mobile) ou survol (desktop) */
+  .carte.is-open {
+    background-color: var(--color-brand-blanc);
+  }
+  .carte.is-open .carte__titre {
+    color: var(--color-text-accent);
+  }
+  .carte.is-open .carte__icone {
+    max-height: 0;
+    margin-bottom: calc(var(--space-1) * -3);
+    opacity: 0;
+    transform: translateY(calc(var(--space-2) * -1.25));
+  }
+  .carte.is-open .carte__liste {
+    max-height: 500px;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+  /* Écart volontaire : sur le site actuel le bouton reste blanc sur blanc (invisible) une fois
+     la carte ouverte. On le rend lisible pour pouvoir refermer la carte. */
+  .carte.is-open .carte__bouton {
+    color: var(--color-text-corps);
+  }
+
+  @media (hover: hover) and (min-width: 768px) {
+    .carte:hover {
+      background-color: var(--color-brand-blanc);
+    }
+    .carte:hover .carte__titre {
+      color: var(--color-text-accent);
+    }
+    .carte:hover .carte__icone {
+      max-height: 0;
+      margin-bottom: calc(var(--space-1) * -3);
+      opacity: 0;
+      transform: translateY(calc(var(--space-2) * -1.25));
+    }
+    .carte:hover .carte__liste {
+      max-height: 500px;
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition-delay: 0s;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .services {
+      gap: 4vw;
+      padding-top: 10vw;
+      padding-bottom: 4vw;
+    }
+    .services__surtitre {
+      font-size: var(--font-size-micro);
+      line-height: 1.5;
+    }
+    .services__titre {
+      margin-top: -2vw;
+      padding-right: 0;
+      letter-spacing: 0;
+    }
+    .services__intro {
+      font-size: var(--services-intro-mobile);
+      line-height: 1.5;
+      letter-spacing: 0.03em;
+    }
+    .services__grille {
+      grid-template-columns: 100%;
+      row-gap: 4vw;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .carte,
+    .carte__icone,
+    .carte__titre,
+    .carte__liste {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const section = document.querySelector<HTMLElement>('#services');
+
+  if (section) {
+    const cartes = [...section.querySelectorAll<HTMLElement>('[data-carte]')];
+
+    const basculer = (carte: HTMLElement, ouvrir: boolean) => {
+      carte.classList.toggle('is-open', ouvrir);
+      carte.querySelector('.carte__bouton')?.setAttribute('aria-expanded', String(ouvrir));
+    };
+
+    // Une seule carte ouverte à la fois (comme l'accordéon mobile du site actuel)
+    for (const carte of cartes) {
+      const bouton = carte.querySelector<HTMLButtonElement>('.carte__bouton');
+      bouton?.addEventListener('click', () => {
+        const ouverte = carte.classList.contains('is-open');
+        cartes.forEach((c) => basculer(c, false));
+        if (!ouverte) basculer(carte, true);
+      });
+      carte.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && carte.classList.contains('is-open')) {
+          basculer(carte, false);
+          bouton?.focus();
+        }
+      });
+    }
+
+    // Lottie : chargées à l'approche de la section, jouées en boucle seulement quand elle est visible.
+    const boites = [...section.querySelectorAll<HTMLElement>('[data-lottie]')];
+    const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)');
+    type Animation = import('lottie-web').AnimationItem;
+    let animations: Animation[] = [];
+    let chargement = false;
+    let visible = false;
+
+    const appliquer = (a: Animation) => {
+      if (mouvementReduit.matches) a.goToAndStop(0, true);
+      else if (visible) a.play();
+      else a.pause();
+    };
+
+    const charger = async () => {
+      chargement = true;
+      const { default: lottie } = await import('lottie-web/build/player/lottie_light');
+      animations = boites.map((boite) => {
+        const a = lottie.loadAnimation({
+          container: boite,
+          renderer: 'svg',
+          loop: true,
+          autoplay: false,
+          path: boite.dataset.lottie,
+        });
+        a.addEventListener('DOMLoaded', () => appliquer(a));
+        return a;
+      });
+    };
+
+    new IntersectionObserver(
+      (entrees) => {
+        visible = entrees.some((e) => e.isIntersecting);
+        if (visible && !chargement) charger();
+        animations.forEach(appliquer);
+      },
+      { rootMargin: '200px 0px' },
+    ).observe(section);
+
+    mouvementReduit.addEventListener('change', () => animations.forEach(appliquer));
+  }
+</script>

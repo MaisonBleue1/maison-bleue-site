@@ -1,0 +1,419 @@
+---
+// Article du blog, commun aux 3 langues. En-tête bleu nuit (fil d'Ariane, catégorie, titre, date et
+// temps de lecture), puis le texte sur une colonne de lecture, avec un sommaire des parties qui suit le
+// défilement à gauche (desktop) ou replié au-dessus du texte (mobile). Fin : 3 articles à lire ensuite,
+// puis la conclusion de l'accueil (WhatsApp, locations). Données structurées : BlogPosting + fil d'Ariane.
+import ProprietesLayout from '../../layouts/ProprietesLayout.astro';
+import { langs, type Lang } from '../../i18n/config';
+import { route, routeArticle, routeBlog } from '../../i18n/routes';
+import { dateLisible, descriptionArticle, tempsLecture, texteBrut, type Article } from '../../content/blog';
+import { textesBlog } from '../../content/blog/textes';
+import { idOrganisation } from '../seo/organisation';
+import { getImage } from 'astro:assets';
+import ogDefaut from '../../assets/og/og-maison-bleue.jpg';
+import EntetePage from '../proprietes/EntetePage.astro';
+import CarteArticle from '../blog/CarteArticle.astro';
+import CtaFinal from '../sections/CtaFinal.astro';
+import { filAriane } from '../proprietes/donneesStructurees';
+import { sommaire, versHtml } from '../blog/texteRiche';
+
+interface Props {
+  lang: Lang;
+  article: Article;
+  similaires: Article[];
+}
+const { lang, article: a, similaires } = Astro.props;
+const t = textesBlog[lang];
+const site = Astro.site ?? new URL('https://maisonbleuecr.com');
+const titre = a.titre[lang]!;
+const corps = a.corps[lang] ?? [];
+const parties = sommaire(corps);
+const minutes = tempsLecture(corps);
+// Langue non traduite : le sélecteur mène à la liste du blog de cette langue, sans lien hreflang.
+const alternates = Object.fromEntries(langs.map((l) => [l, a.langues.includes(l) ? routeArticle(l, a.slug) : route('blog', l)])) as Record<Lang, string>;
+const etapes = [
+  { nom: t.filAriane.accueil, chemin: route('accueil', lang) },
+  { nom: t.filAriane.blog, chemin: route('blog', lang) },
+  ...(a.categorie ? [{ nom: a.categorie.nom[lang], chemin: routeBlog(lang, a.categorie.slug) }] : []),
+  { nom: titre, chemin: routeArticle(lang, a.slug) },
+];
+const description = descriptionArticle(a, lang);
+// « | Maison Bleue » seulement s'il tient dans les ~60 caractères que Google affiche (titres longs du WordPress).
+const titreSeo = a.seoTitre[lang] || titre;
+const titrePage = titreSeo.length + 15 <= 65 ? `${titreSeo} | Maison Bleue` : titreSeo;
+const image = await getImage({ src: ogDefaut, width: 1200, height: 630, format: 'jpg', quality: 80 });
+const blogPosting = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: titre,
+  description,
+  datePublished: a.date,
+  inLanguage: lang,
+  wordCount: texteBrut(corps).split(/\s+/).filter(Boolean).length,
+  mainEntityOfPage: new URL(routeArticle(lang, a.slug), site).href,
+  ...(a.categorie ? { articleSection: a.categorie.nom[lang] } : {}),
+  image: new URL(image.src, site).href,
+  author: { '@type': 'Organization', name: 'Maison Bleue', url: new URL(route('accueil', lang), site).href },
+  // Éditeur : l'entreprise décrite sur l'accueil (components/seo/organisation.ts).
+  publisher: { '@type': 'Organization', '@id': idOrganisation(site), name: 'Maison Bleue Property Management', logo: { '@type': 'ImageObject', url: new URL('/logo-maison-bleue.png', site).href } },
+};
+---
+
+<ProprietesLayout
+  lang={lang}
+  title={titrePage}
+  description={description}
+  alternates={alternates}
+  hreflangs={a.langues}
+  rubrique="blog"
+  jsonLd={[blogPosting, filAriane(etapes, site)]}
+  ogType="article"
+>
+  <EntetePage surtitre={a.categorie?.nom[lang] ?? t.filAriane.blog} titre={[{ texte: titre }]} compact>
+    <nav slot="avant" class="fil" aria-label={t.filAriane.aria}>
+      <ol class="fil__liste">
+        {etapes.slice(0, -1).map((e) => (
+          <li class="fil__etape"><a href={e.chemin}>{e.nom}</a></li>
+        ))}
+      </ol>
+    </nav>
+    <p class="article__meta">
+      <span>{t.publieLe} <time datetime={a.date}>{dateLisible(a.date, lang)}</time></span>
+      <span aria-hidden="true">·</span>
+      <span>{t.lecture(minutes)}</span>
+    </p>
+  </EntetePage>
+
+  <div class:list={['article', { 'article--sans-sommaire': parties.length < 2 }]}>
+    {
+      parties.length >= 2 && (
+        <aside class="sommaire" aria-labelledby="sommaire-titre">
+          <details class="sommaire__boite" open data-sommaire>
+            <summary id="sommaire-titre" class="sommaire__titre">{{ fr: 'Sommaire', en: 'Contents', es: 'Índice' }[lang]}</summary>
+            <ol class="sommaire__liste">
+              {parties.map((p) => (
+                <li>
+                  <a class="sommaire__lien" href={`#${p.id}`} data-sommaire-lien>{p.texte}</a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </aside>
+      )
+    }
+    <div class="article__texte" set:html={versHtml(corps)} />
+  </div>
+
+  {
+    similaires.length > 0 && (
+      <section class="similaires" aria-labelledby="similaires-titre">
+        <div class="similaires__tete">
+          <h2 id="similaires-titre" class="similaires__titre">{t.similaires}</h2>
+          <a class="similaires__tous" href={route('blog', lang)}>{t.retour}</a>
+        </div>
+        <ul class="similaires__grille" role="list">
+          {similaires.map((s) => (
+            <li>
+              <CarteArticle lang={lang} article={s} titre="h3" />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <CtaFinal lang={lang} />
+</ProprietesLayout>
+
+<script>
+  // Sommaire : replié par défaut en mobile ; partie en cours de lecture surlignée.
+  const boite = document.querySelector<HTMLDetailsElement>('[data-sommaire]');
+  if (boite && window.matchMedia('(max-width: 1024px)').matches) boite.open = false;
+  const liens = [...document.querySelectorAll<HTMLAnchorElement>('[data-sommaire-lien]')];
+  const titres = liens.map((l) => document.getElementById(decodeURIComponent(l.hash.slice(1)))).filter((t): t is HTMLElement => Boolean(t));
+  if (titres.length && 'IntersectionObserver' in window) {
+    const visibles = new Set<Element>();
+    const marquer = () => {
+      const courant = titres.find((t) => visibles.has(t)) ?? null;
+      if (!courant) return;
+      liens.forEach((l) => l.classList.toggle('est-courant', l.hash.slice(1) === courant.id));
+    };
+    const obs = new IntersectionObserver(
+      (entrees) => {
+        entrees.forEach((e) => (e.isIntersecting ? visibles.add(e.target) : visibles.delete(e.target)));
+        marquer();
+      },
+      { rootMargin: '-15% 0px -70% 0px' },
+    );
+    titres.forEach((t) => obs.observe(t));
+  }
+</script>
+
+<style>
+  /* Fil d'Ariane, sur fond bleu nuit */
+  .fil {
+    margin-bottom: var(--space-5);
+  }
+  .fil__liste {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-legal);
+    line-height: var(--font-line-height-legal);
+    color: var(--color-brand-gris-bleu-2);
+  }
+  .fil__etape:not(:last-child)::after {
+    content: '/';
+    margin-left: var(--space-2);
+    opacity: 0.6;
+  }
+  .fil__etape a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+  .fil__etape a:hover {
+    color: var(--color-text-inverse);
+  }
+  .article__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    font-size: var(--font-size-corps-s);
+    color: var(--color-brand-gris-bleu);
+  }
+
+  /* Corps : sommaire à gauche, colonne de lecture */
+  .article {
+    --article-colonne: 720px; /* largeur de lecture (≈ 75 caractères) */
+    --article-sommaire: 260px;
+    display: grid;
+    grid-template-columns: var(--article-sommaire) minmax(0, var(--article-colonne));
+    justify-content: center;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-section-x) 0;
+  }
+  .article--sans-sommaire {
+    grid-template-columns: minmax(0, var(--article-colonne));
+  }
+  .sommaire__boite {
+    position: sticky;
+    top: 120px; /* sous l'en-tête fixe compact */
+    padding: var(--space-5);
+    border: var(--border-fin) solid var(--color-brand-gris-bleu);
+    border-radius: var(--radius-petit);
+    background-color: var(--color-brand-blanc);
+  }
+  .sommaire__titre {
+    font-size: var(--font-size-micro);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-brand-bleu);
+    cursor: pointer;
+    list-style: none;
+  }
+  .sommaire__titre::-webkit-details-marker {
+    display: none;
+  }
+  .sommaire__liste {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-height: calc(100vh - 220px);
+    margin-top: var(--space-3);
+    overflow-y: auto;
+  }
+  .sommaire__lien {
+    display: block;
+    padding: var(--space-1) 0 var(--space-1) var(--space-3);
+    border-left: 2px solid var(--color-brand-gris-bleu);
+    font-size: var(--font-size-legal);
+    line-height: 1.4;
+    color: var(--color-brand-ardoise);
+    transition:
+      border-color var(--motion-duree) var(--motion-courbe),
+      color var(--motion-duree) var(--motion-courbe);
+  }
+  .sommaire__lien:hover,
+  .sommaire__lien.est-courant {
+    border-left-color: var(--color-brand-ciel);
+    color: var(--color-text-titre);
+  }
+  .sommaire__lien.est-courant {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .article__texte {
+    font-size: 17px; /* TOKEN MANQUANT : corps de lecture des articles (16 px trop serré sur une longue lecture) */
+    line-height: 1.75;
+    color: var(--color-text-corps);
+  }
+  .article__texte :global(h2) {
+    margin: var(--space-8) 0 var(--space-4);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2-moyen);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.15;
+    letter-spacing: var(--font-letter-spacing-titre);
+    color: var(--color-text-titre);
+    text-wrap: balance;
+    scroll-margin-top: 130px;
+  }
+  .article__texte :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .article__texte :global(h3) {
+    margin: var(--space-6) 0 var(--space-3);
+    font-size: 21px; /* TOKEN MANQUANT : intertitre H3 d'article */
+    font-weight: var(--font-weight-medium);
+    line-height: 1.35;
+    color: var(--color-text-titre);
+  }
+  .article__texte :global(h4) {
+    margin: var(--space-5) 0 var(--space-2);
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .article__texte :global(p) {
+    margin-bottom: var(--space-4);
+  }
+  .article__texte :global(ul),
+  .article__texte :global(ol) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-5);
+    padding-left: var(--space-5);
+  }
+  .article__texte :global(ul) {
+    list-style: none;
+  }
+  .article__texte :global(ul li) {
+    position: relative;
+  }
+  .article__texte :global(ul li)::before {
+    content: '';
+    position: absolute;
+    top: 0.72em;
+    left: calc(-1 * var(--space-4));
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-brand-ciel);
+  }
+  .article__texte :global(ol) {
+    list-style: decimal;
+  }
+  .article__texte :global(strong) {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-titre);
+  }
+  .article__texte :global(a) {
+    color: var(--color-brand-bleu);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .article__texte :global(a:hover) {
+    color: var(--color-text-titre);
+  }
+  .article__texte :global(blockquote) {
+    margin: var(--space-6) 0;
+    padding-left: var(--space-5);
+    border-left: 3px solid var(--color-brand-ciel);
+    font-family: var(--font-family-titre);
+    font-size: 22px;
+    line-height: 1.4;
+  }
+
+  /* À lire aussi */
+  .similaires {
+    padding: var(--space-section-y) var(--space-section-x) var(--space-section-y);
+  }
+  .similaires__tete {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  .similaires__titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2-moyen);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.15;
+    color: var(--color-text-titre);
+  }
+  .similaires__tous {
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-brand-bleu);
+    white-space: nowrap;
+  }
+  .similaires__grille {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  @media (max-width: 1024px) {
+    .article {
+      grid-template-columns: minmax(0, var(--article-colonne));
+      gap: var(--space-6);
+    }
+    .sommaire__boite {
+      position: static;
+    }
+    .sommaire__titre {
+      display: flex;
+      justify-content: space-between;
+    }
+    .sommaire__titre::after {
+      content: '+';
+      font-size: 16px;
+      line-height: 1;
+    }
+    .sommaire__boite[open] .sommaire__titre::after {
+      content: '–';
+    }
+    .sommaire__liste {
+      max-height: none;
+    }
+    .similaires__grille {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .similaires__grille li:nth-child(3) {
+      display: none;
+    }
+  }
+  @media (max-width: 767px) {
+    .article {
+      padding-top: var(--space-6);
+    }
+    .article__texte {
+      font-size: var(--font-size-corps);
+      line-height: 1.7;
+    }
+    .article__texte :global(h2) {
+      margin-top: var(--space-7);
+    }
+    .article__texte :global(h3) {
+      font-size: 18px;
+    }
+    .similaires__tete {
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    .similaires__grille {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .similaires__grille li:nth-child(3) {
+      display: block;
+    }
+  }
+</style>

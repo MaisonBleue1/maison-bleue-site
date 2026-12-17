@@ -1,0 +1,161 @@
+---
+// « Questions fréquentes » : titre centré, 5 questions en accordéon (<details>/<summary>, comme le site
+// actuel), bouton « Nous contacter » retiré le 2026-12-09 (remplacé par la section CtaFinal) et JSON-LD FAQPage.
+// Référence : [data-id="1b1fa6c"] sur maisonbleuecr.com (relevé 1440 et 390 px).
+// Les valeurs en vw sont celles du site actuel quand aucun token ne correspond (mobile surtout).
+import type { Lang } from '../../i18n/config';
+import { faq } from '../../content/accueil/faq';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = faq[lang];
+
+// Données structurées : uniquement les questions affichées, dans la langue de la page.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: t.questions.map((q) => ({
+    '@type': 'Question',
+    name: q.question,
+    acceptedAnswer: { '@type': 'Answer', text: q.reponse },
+  })),
+};
+---
+
+<section class="faq" aria-labelledby="faq-titre">
+  <p class="faq__surtitre" data-entree data-entree-delai="100">{t.surtitre}</p>
+  <h2 id="faq-titre" class="faq__titre" data-entree>
+    {
+      t.titre.map((m) => (
+        <>
+          {m.retour && <br />}
+          {m.accent ? <span class="accent">{m.texte}</span> : m.texte}
+        </>
+      ))
+    }
+  </h2>
+
+  <div class="faq__liste">
+    {
+      t.questions.map((q, i) => (
+        <details class="faq__item" name="faq-accueil">
+          <summary class="faq__question" id={`faq-question-${i + 1}`}>
+            <span>{q.question}</span>
+            <svg class="faq__icone faq__icone--plus" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
+              <path d="M416 208H272V64c0-17.67-14.33-32-32-32h-32c-17.67 0-32 14.33-32 32v144H32c-17.67 0-32 14.33-32 32v32c0 17.67 14.33 32 32 32h144v144c0 17.67 14.33 32 32 32h32c17.67 0 32-14.33 32-32V304h144c17.67 0 32-14.33 32-32v-32c0-17.67-14.33-32-32-32z" />
+            </svg>
+            <svg class="faq__icone faq__icone--moins" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
+              <path d="M416 208H32c-17.67 0-32 14.33-32 32v32c0 17.67 14.33 32 32 32h384c17.67 0 32-14.33 32-32v-32c0-17.67-14.33-32-32-32z" />
+            </svg>
+          </summary>
+          <div class="faq__reponse" role="region" aria-labelledby={`faq-question-${i + 1}`}>
+            <p>{q.reponse}</p>
+          </div>
+        </details>
+      ))
+    }
+  </div>
+
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</section>
+
+<style>
+  .faq {
+    --faq-reponse: var(--color-brand-gris-moyen);
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-8) var(--space-section-x) var(--space-section-y);
+    color: var(--color-text-titre);
+    text-align: center;
+  }
+  .faq__surtitre {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-corps-s);
+    text-transform: uppercase;
+    color: var(--color-brand-ardoise-2);
+  }
+  .faq__titre {
+    padding: var(--space-6) 20vw;
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+
+  .faq__liste {
+    padding: var(--space-8);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-surface-sombre);
+    text-align: start;
+  }
+  .faq__item:not(:last-child) {
+    margin-bottom: var(--space-4);
+  }
+  .faq__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px; /* mise en page : réglage Elementor */
+    padding: 10px; /* mise en page : réglage Elementor */
+    border-bottom: var(--border-fin) solid color-mix(in srgb, var(--color-brand-blanc) 11%, transparent);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-inverse);
+    cursor: pointer;
+    list-style: none;
+  }
+  .faq__question::-webkit-details-marker {
+    display: none;
+  }
+  .faq__icone {
+    flex-shrink: 0;
+    width: 9px; /* mise en page : icône de 10 px sur le site actuel */
+    height: 10px;
+    fill: currentColor;
+  }
+  .faq__icone--moins,
+  .faq__item[open] .faq__icone--plus {
+    display: none;
+  }
+  .faq__item[open] .faq__icone--moins {
+    display: block;
+  }
+  .faq__reponse {
+    padding: 10px; /* mise en page : marge intérieure par défaut des conteneurs Elementor */
+  }
+  .faq__reponse p {
+    padding: var(--space-3) 0;
+    letter-spacing: var(--font-letter-spacing-corps);
+    color: var(--faq-reponse);
+  }
+
+  @media (max-width: 767px) {
+    .faq {
+      gap: 3vw;
+      padding: var(--space-section-y) var(--space-section-x);
+    }
+    .faq__titre {
+      margin-top: -3vw;
+      padding: 0;
+    }
+    .faq__liste {
+      margin-top: 3vw;
+      padding: 5vw;
+      border-radius: var(--radius-moyen);
+    }
+    .faq__question {
+      padding: 2rem 1rem 1rem;
+      font-size: var(--font-size-corps-s);
+      line-height: var(--font-line-height-corps-s);
+    }
+    .faq__reponse p {
+      font-size: var(--font-size-corps-s);
+      line-height: var(--font-line-height-corps-s);
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+  }
+</style>

@@ -1,0 +1,54 @@
+---
+// Page « Propriétés partenaires », commune aux 3 langues. Maison Bleue y est apporteur d'affaires.
+// Chaque carte mène à une fiche sur notre site, comme les autres catalogues ; contact par le WhatsApp
+// Business de Maison Bleue (jamais le numéro du propriétaire), message pré-rempli (demande de Sasha du
+// 2026-12-09). Cartes sans pastille « Partenaire ». Contenu : CMS Sanity. Phrase sur le statut de
+// partenaire à valider par Martin.
+import ProprietesLayout from '../../layouts/ProprietesLayout.astro';
+import type { Lang } from '../../i18n/config';
+import { route, routes } from '../../i18n/routes';
+import { parCatalogue } from '../../content/proprietes';
+import { cataloguePartenaires } from '../../content/proprietes/catalogues';
+import EntetePage from '../proprietes/EntetePage.astro';
+import fondNosLocations from '../../assets/catalogue/fond-nos-locations.jpg';
+import OngletsCatalogue from '../proprietes/OngletsCatalogue.astro';
+import GrilleProprietes from '../proprietes/GrilleProprietes.astro';
+import { listeProprietes } from '../proprietes/donneesStructurees';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = cataloguePartenaires[lang];
+const site = Astro.site ?? new URL('https://maisonbleuecr.com');
+const proprietes = parCatalogue('partenaire');
+const jsonLd = proprietes.length ? [listeProprietes(proprietes, lang, t.titreGrille, route('partenaires', lang), site)] : [];
+---
+
+<ProprietesLayout
+  lang={lang}
+  title={t.seo.title}
+  description={t.seo.description}
+  alternates={routes.partenaires}
+  rubrique="vacances"
+  jsonLd={jsonLd}
+>
+  <EntetePage surtitre={t.entete.surtitre} titre={t.entete.titre} intro={t.entete.intro} chevauchement fond={fondNosLocations} cadrage="50% 40%" />
+  <OngletsCatalogue lang={lang} actif="partenaires" chevauche />
+
+  <section class="catalogue" aria-labelledby="grille-titre">
+    <h2 id="grille-titre" class="visually-hidden">{t.titreGrille}</h2>
+    <GrilleProprietes lang={lang} proprietes={proprietes} titre="h3" etiquette="grille-titre" />
+  </section>
+</ProprietesLayout>
+
+<style>
+  .catalogue {
+    padding: var(--space-8) var(--space-section-x) 0;
+  }
+  @media (max-width: 767px) {
+    .catalogue {
+      padding-top: var(--space-7);
+    }
+  }
+</style>

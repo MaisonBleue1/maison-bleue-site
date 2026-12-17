@@ -1,0 +1,602 @@
+---
+// « Pour que vos voyageurs reviennent » + note 4,9/5 + carrousel de 3 avis.
+// Référence sur le site actuel : fin du conteneur #services (vague 8549aba, titre 8647496, cartes
+// 16b89ed) puis conteneur 5071401 (note + widget testimonial-carousel).
+//   - desktop : 4 cartes atouts sur une ligne ; carrousel en boucle, défilement automatique toutes
+//     les 5 s (transition 500 ms), pause au survol, arrêt définitif dès que l'on utilise les flèches ;
+//   - mobile (≤ 767 px) : cartes empilées en « sticky » (chacune recouvre la précédente) ;
+//     2026-12-14 (« problème avec l'animation d'empilement sur mobile », Sasha) : collées sous l'en-tête
+//     fixe (112 px) au lieu de 350 px du haut, qui coupait le bas des cartes sur les écrans de 667 à
+//     740 px ; chaque carte 12 px plus bas que la précédente pour qu'on voie la pile ; empilement coupé
+//     sur les écrans trop bas (téléphone à l'horizontale), où une carte ne tiendrait pas ;
+//     la note et le carrousel restent affichés sous les cartes (le site actuel les masquait :
+//     choix de Sacha du 2026-12-02).
+// Avis : authenticité à confirmer par Martin (champ aVerifier dans src/content/accueil/avis.ts).
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import { avis } from '../../content/accueil/avis';
+import Vague from '../ui/Vague.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = avis[lang];
+const total = t.avis.length;
+---
+
+<section class="avis" aria-labelledby="avis-titre">
+  <div class="avis__vague">
+    <Vague largeur={59} couleur="var(--color-brand-marine)" />
+  </div>
+
+  <div class="avis__entete">
+    <h2 id="avis-titre" class="avis__titre">
+      {t.titre.avant}<span class="accent">{t.titre.accent}</span>{t.titre.apres}
+    </h2>
+    <p class="avis__intro">{t.intro[0]}<br />{t.intro[1]}</p>
+  </div>
+
+  <ul class="atouts">
+    {
+      t.atouts.map((atout) => (
+        <li class="atout">
+          <Image
+            src={atout.image}
+            alt=""
+            widths={[280, 490, 560, 740]}
+            sizes="(max-width: 767px) calc(100vw - 156px), 245px"
+            class="atout__photo"
+          />
+          <div class="atout__vague">
+            <Vague largeur={47} couleur="var(--color-text-accent)" />
+          </div>
+          <p class="atout__texte">
+            <strong>{atout.titre}</strong>
+            <br />
+            {atout.texte}
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="temoignages">
+    <p class="note">
+      <span class="note__etoiles" aria-hidden="true">★★★★★</span>
+      <span class="note__texte"><strong>{t.note.valeur}</strong> {t.note.libelle}</span>
+    </p>
+
+    <div class="carrousel" role="region" aria-roledescription="carousel" aria-label={t.carrousel.label} data-carrousel>
+      <div class="carrousel__fenetre">
+        <div class="carrousel__piste" aria-live="off" data-piste>
+          {
+            t.avis.map((a, i) => (
+              <figure
+                class="temoignage"
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${i + 1} ${t.carrousel.diapo} ${total}`}
+                data-diapo
+              >
+                <div class="temoignage__etoiles" aria-hidden="true">
+                  ★★★★★
+                </div>
+                <blockquote class="temoignage__citation">
+                  <p>{a.citation}</p>
+                </blockquote>
+                <figcaption class="temoignage__auteur">
+                  <Image src={a.avatar} alt="" width={50} height={50} densities={[1, 2]} class="temoignage__avatar" />
+                  <cite class="temoignage__cite">
+                    <span class="temoignage__nom">{a.nom}</span>
+                    <span class="temoignage__origine">{a.origine}</span>
+                  </cite>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </div>
+      </div>
+      <button type="button" class="carrousel__fleche carrousel__fleche--prec" aria-label={t.carrousel.precedent} data-prec>
+        <svg viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+          <path d="M646 125C629 125 613 133 604 142L308 442C296 454 292 471 292 487 292 504 296 521 308 533L604 854C617 867 629 875 646 875 663 875 679 871 692 858 704 846 713 829 713 812 713 796 708 779 692 767L438 487 692 225C700 217 708 204 708 187 708 171 704 154 692 142 675 129 663 125 646 125Z" />
+        </svg>
+      </button>
+      <button type="button" class="carrousel__fleche carrousel__fleche--suiv" aria-label={t.carrousel.suivant} data-suiv>
+        <svg viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+          <path d="M696 533C708 521 713 504 713 487 713 471 708 454 696 446L400 146C388 133 375 125 354 125 338 125 325 129 313 142 300 154 292 171 292 187 292 204 296 221 308 233L563 492 304 771C292 783 288 800 288 817 288 833 296 850 308 863 321 871 338 875 354 875 371 875 388 867 400 854L696 533Z" />
+        </svg>
+      </button>
+      <!-- Pause du défilement automatique : visible seulement au clavier (absent du site actuel) -->
+      <button
+        type="button"
+        class="carrousel__pause"
+        data-pause
+        data-label-pause={t.carrousel.pause}
+        data-label-lecture={t.carrousel.lecture}
+        hidden
+      >
+        {t.carrousel.pause}
+      </button>
+    </div>
+  </div>
+</section>
+
+<style>
+  .avis {
+    --avis-fleche: var(--color-brand-taupe);
+
+    padding: 0 var(--space-section-x);
+    color: var(--color-text-titre);
+  }
+
+  /* Vague sous les cartes de services */
+  .avis__vague {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: var(--space-5);
+    margin-top: var(--space-8);
+  }
+  .avis__vague :global(.vague) {
+    /* 0,5vw de haut sur le site actuel, soit 4,12vw de large (ratio 1178 × 143) */
+    width: 4.12vw;
+  }
+
+  .avis__entete {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--space-1) * 5);
+    margin-top: var(--space-6);
+    text-align: center;
+  }
+
+  .avis__titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2-moyen);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+
+  .avis__intro {
+    margin-top: calc(var(--space-3) * -1);
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-corps);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+
+  /* 4 cartes atouts */
+  .atouts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-6);
+    margin-top: var(--space-6);
+    padding-bottom: var(--space-3);
+  }
+
+  .atout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    width: 23%;
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) * 3);
+    /* RDV du 2026-12-07 : bleu nuit et texte blanc, comme les cartes de propriétés. */
+    background-color: var(--color-surface-sombre);
+    border: var(--border-fin) solid var(--color-surface-sombre);
+    border-radius: var(--radius-carte);
+  }
+
+  .atout__photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: var(--radius-petit);
+  }
+
+  .atout__vague {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: var(--space-5);
+  }
+  .atout__vague :global(.vague) {
+    /* 0,4vw de haut sur le site actuel, soit 3,3vw de large */
+    width: 3.3vw;
+  }
+
+  .atout__texte {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-text-inverse);
+    text-align: center;
+  }
+  .atout__texte strong {
+    font-weight: var(--font-weight-bold);
+  }
+  /* La dernière carte a un paragraphe (marge basse de 14,4 px) sur le site actuel */
+  .atout:last-child .atout__texte {
+    margin-bottom: var(--space-3);
+  }
+
+  /* Note moyenne + carrousel */
+  .temoignages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-7) 0 var(--space-section-y);
+  }
+
+  .note {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: calc(var(--space-1) * 5);
+  }
+  .note__etoiles {
+    padding-top: var(--space-2);
+    padding-bottom: calc(var(--space-1) * 2.5);
+    font-size: calc(var(--font-size-corps) * 1.25);
+    line-height: 1.5;
+    color: var(--color-brand-etoile);
+  }
+  .note__texte {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    letter-spacing: var(--font-letter-spacing-corps-s);
+  }
+  .note__texte strong {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .carrousel {
+    position: relative;
+    margin-top: calc(var(--space-3) * -1);
+  }
+  .carrousel__fenetre {
+    margin: 0 calc(var(--space-1) * 5);
+    overflow: hidden;
+  }
+  .carrousel__piste {
+    display: flex;
+  }
+  .carrousel__piste.est-anime {
+    transition: transform 500ms ease;
+  }
+
+  .temoignage {
+    flex: 0 0 100%;
+    text-align: center;
+  }
+  .temoignage__etoiles {
+    margin-bottom: calc(var(--space-1) * 2.5);
+    font-size: calc(var(--font-size-corps) * 1.25);
+    line-height: 1.5;
+    color: var(--color-brand-etoile);
+  }
+  .temoignage__citation {
+    font-size: var(--font-size-corps);
+    font-style: italic;
+    line-height: var(--font-line-height-corps);
+  }
+  .temoignage__auteur {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: calc(var(--space-5) + var(--space-1) / 4);
+  }
+  .temoignage__avatar {
+    flex-shrink: 0;
+    width: 50px;
+    height: 50px;
+    /* Le widget Elementor réserve 56 px de haut (image en ligne) */
+    margin-bottom: calc(var(--space-1) * 1.5);
+    border-radius: var(--radius-pilule);
+    object-fit: cover;
+  }
+  .temoignage__cite {
+    display: flex;
+    flex-direction: column;
+    margin-left: calc(var(--space-1) * 5);
+    font-style: normal;
+    text-align: start;
+  }
+  .temoignage__nom {
+    font-size: var(--font-size-corps);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--font-line-height-corps);
+  }
+  .temoignage__origine {
+    font-size: var(--font-size-micro);
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--color-brand-marine) 52%, transparent);
+  }
+
+  .carrousel__fleche {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 44px;
+    height: 44px;
+    transform: translateY(-50%);
+    color: var(--avis-fleche);
+  }
+  .carrousel__fleche svg {
+    width: var(--font-size-corps-s);
+    height: var(--font-size-corps-s);
+    fill: currentColor;
+  }
+  /* Chevrons à 10 px des bords, comme sur le site actuel (cible de 44 px centrée dessus) */
+  .carrousel__fleche--prec {
+    left: calc(var(--space-1) * -1.25);
+  }
+  .carrousel__fleche--suiv {
+    right: calc(var(--space-1) * -1);
+  }
+
+  .carrousel__pause {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-size-legal);
+    color: var(--color-text-corps);
+    background-color: var(--color-surface-page);
+    border-radius: var(--radius-pilule);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .carrousel__pause:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (max-width: 767px) {
+    .avis__vague {
+      height: calc(var(--space-5) + 10vw);
+      margin-top: 0;
+      padding: 5vw 0;
+    }
+    .avis__vague :global(.vague) {
+      width: 16.48vw;
+    }
+
+    .avis__entete {
+      gap: 3vw;
+      margin-top: 4vw;
+    }
+    .avis__intro {
+      margin-top: -1vw;
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+
+    /* Cartes empilées : chacune reste collée sous l'en-tête fixe et recouvre la précédente,
+       12 px plus bas, pour que les bords de la pile restent visibles. */
+    .atouts {
+      gap: 3vw;
+      margin-top: calc(4vw - 15vw);
+      padding-top: 120px;
+      /* Écart avec la note globale : en padding, zone où les cartes collées ne descendent pas (sinon la
+         dernière carte venait toucher la note en remontant, signalé par Sasha le 2026-12-14). */
+      padding-bottom: var(--space-section-y);
+    }
+    .atout {
+      /* TOKEN MANQUANT : hauteur de l'en-tête mobile au défilement (112 px) + marge, et pas de la pile */
+      --atout-haut: calc(112px + var(--space-4));
+      --atout-pas: 12px;
+      position: sticky;
+      top: var(--atout-haut);
+      z-index: 1;
+      width: 100%;
+      gap: 0;
+      padding: 8vw 8vw 10vw;
+      /* Cartes toutes bleu nuit : liseré clair et ombre vers le haut pour distinguer les bords de la pile */
+      border-color: color-mix(in srgb, var(--color-text-inverse) 18%, var(--color-surface-sombre));
+      box-shadow: 0 -8px 20px color-mix(in srgb, var(--color-brand-nuit) 22%, transparent); /* TOKEN MANQUANT : ombre de carte empilée */
+    }
+    .atout:nth-child(2) {
+      top: calc(var(--atout-haut) + var(--atout-pas));
+      z-index: 2;
+      margin-top: 40px;
+    }
+    .atout:nth-child(3) {
+      top: calc(var(--atout-haut) + 2 * var(--atout-pas));
+      z-index: 3;
+      margin-top: 80px;
+    }
+    .atout:nth-child(4) {
+      top: calc(var(--atout-haut) + 3 * var(--atout-pas));
+      z-index: 4;
+      margin-top: 120px;
+    }
+    /* Bloc vide en fin de liste : la dernière carte a le temps de se poser sur la pile avant que
+       celle-ci ne remonte (une carte collante ne descend ni dans une marge ni dans le padding). */
+    .atouts::after {
+      content: '';
+      width: 100%;
+      height: var(--space-section-y);
+      margin-top: -3vw; /* annule l'écart entre éléments de la liste */
+    }
+
+    /* La note et les avis sont affichés en mobile (choix du 2026-12-02 : le site actuel les masquait) */
+    .temoignages {
+      gap: var(--space-4);
+      /* Le carrousel prend presque toute la largeur de l'écran (16 px de marge) */
+      margin-inline: calc(var(--space-4) - var(--space-section-x));
+      padding-top: 0;
+    }
+    .note {
+      flex-direction: column;
+      gap: 0;
+    }
+    .note__etoiles {
+      padding: 0;
+    }
+    .carrousel {
+      margin-top: 0;
+    }
+    .carrousel__fenetre {
+      margin: 0 var(--space-7);
+    }
+    .temoignage__citation {
+      font-size: var(--font-size-corps-s);
+      line-height: var(--font-line-height-corps-s);
+    }
+  }
+
+  /* Écran trop bas pour une carte entière sous l'en-tête (téléphone à l'horizontale) : simple liste. */
+  @media (max-width: 767px) and (max-height: 560px) {
+    .atout,
+    .atout:nth-child(n) {
+      position: relative;
+      top: auto;
+      margin-top: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .carrousel__piste.est-anime {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Carrousel en boucle (repris du widget Elementor : 1 avis visible, 500 ms, autoplay 5 s, pause au
+  // survol, autoplay coupé dès la première interaction). Vanilla, sans dépendance.
+  const racine = document.querySelector<HTMLElement>('[data-carrousel]');
+  const piste = racine?.querySelector<HTMLElement>('[data-piste]');
+
+  if (racine && piste) {
+    const diapos = [...piste.querySelectorAll<HTMLElement>('[data-diapo]')];
+    const n = diapos.length;
+    const boutonPause = racine.querySelector<HTMLButtonElement>('[data-pause]');
+    const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Clones aux deux extrémités pour boucler sans retour en arrière visible
+    const cloneDebut = diapos[n - 1].cloneNode(true) as HTMLElement;
+    const cloneFin = diapos[0].cloneNode(true) as HTMLElement;
+    for (const clone of [cloneDebut, cloneFin]) {
+      clone.setAttribute('aria-hidden', 'true');
+      clone.removeAttribute('data-diapo');
+      clone.inert = true;
+    }
+    piste.prepend(cloneDebut);
+    piste.append(cloneFin);
+
+    let index = 1;
+    let enCours = false;
+    let autoplay = !mouvementReduit.matches;
+    let survol = false;
+    let minuteur: number | undefined;
+
+    const placer = (anime: boolean) => {
+      piste.classList.toggle('est-anime', anime && !mouvementReduit.matches);
+      piste.style.transform = `translateX(${-index * 100}%)`;
+      const actif = ((index - 1 + n) % n);
+      diapos.forEach((d, i) => d.setAttribute('aria-hidden', String(i !== actif)));
+    };
+
+    const aller = (sens: 1 | -1) => {
+      if (enCours) return;
+      index += sens;
+      if (mouvementReduit.matches) {
+        if (index === 0) index = n;
+        if (index === n + 1) index = 1;
+        placer(false);
+        return;
+      }
+      enCours = true;
+      placer(true);
+    };
+
+    piste.addEventListener('transitionend', () => {
+      enCours = false;
+      if (index === 0 || index === n + 1) {
+        index = index === 0 ? n : 1;
+        placer(false);
+      }
+    });
+
+    const planifier = () => {
+      window.clearTimeout(minuteur);
+      if (autoplay && !survol && !mouvementReduit.matches) minuteur = window.setTimeout(() => {
+        aller(1);
+        planifier();
+      }, 5000);
+      piste.setAttribute('aria-live', autoplay && !mouvementReduit.matches ? 'off' : 'polite');
+      if (boutonPause) {
+        boutonPause.hidden = mouvementReduit.matches;
+        boutonPause.textContent = autoplay ? boutonPause.dataset.labelPause! : boutonPause.dataset.labelLecture!;
+      }
+    };
+
+    const arreter = () => {
+      autoplay = false;
+      planifier();
+    };
+
+    racine.querySelector('[data-prec]')?.addEventListener('click', () => {
+      arreter();
+      aller(-1);
+    });
+    racine.querySelector('[data-suiv]')?.addEventListener('click', () => {
+      arreter();
+      aller(1);
+    });
+    boutonPause?.addEventListener('click', () => {
+      autoplay = !autoplay;
+      planifier();
+    });
+
+    // Pause au survol et quand le focus est dans le carrousel
+    racine.addEventListener('mouseenter', () => {
+      survol = true;
+      planifier();
+    });
+    racine.addEventListener('mouseleave', () => {
+      survol = false;
+      planifier();
+    });
+    racine.addEventListener('focusin', () => {
+      survol = true;
+      planifier();
+    });
+    racine.addEventListener('focusout', (e) => {
+      if (!racine.contains(e.relatedTarget as Node)) {
+        survol = false;
+        planifier();
+      }
+    });
+
+    // Glisser au doigt (tablettes)
+    let departX: number | null = null;
+    piste.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') departX = e.clientX;
+    });
+    piste.addEventListener('pointerup', (e) => {
+      if (departX === null) return;
+      const dx = e.clientX - departX;
+      departX = null;
+      if (Math.abs(dx) > 40) {
+        arreter();
+        aller(dx < 0 ? 1 : -1);
+      }
+    });
+
+    mouvementReduit.addEventListener('change', () => {
+      if (mouvementReduit.matches) autoplay = false;
+      planifier();
+    });
+
+    placer(false);
+    planifier();
+  }
+</script>

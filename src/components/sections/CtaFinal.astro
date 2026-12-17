@@ -1,0 +1,151 @@
+---
+// Conclusion de l'accueil, sous la FAQ (demande de Sasha du 2026-12-09) : bloc bleu nuit arrondi comme le
+// hero, photo du Domaine voilée en fond, sur-titre, titre, phrase, et deux boutons : WhatsApp (propriétaires
+// et voyageurs) et « Voir nos locations » (voyageurs). Le formulaire de contact est déjà juste au-dessus.
+// 2026-12-12 : photo fixée en local (piscine à débordement du Domaine, ancienne photo de sa carte), car la
+// couverture Lodgify du Domaine a changé. Source : Lodgify 2b397df8-…, 1200 × 1600 au maximum sur le CDN.
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import { route } from '../../i18n/routes';
+import { ctaFinal } from '../../content/accueil/ctaFinal';
+import { carte } from '../../content/proprietes/carte';
+import { lienWhatsapp } from '../proprietes/outils';
+import photo from '../../assets/accueil/cta-final-domaine-piscine.jpg';
+import Bouton from '../ui/Bouton.astro';
+import IconeWhatsapp from '../ui/IconeWhatsapp.astro';
+import Vague from '../ui/Vague.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = ctaFinal[lang];
+---
+
+<section class="cta-final" aria-labelledby="cta-final-titre">
+  <Image src={photo} alt="" widths={[800, 1200]} sizes="96vw" class="cta-final__photo" style="object-position: 50% 72%" />
+  <div class="cta-final__contenu">
+    <p class="cta-final__surtitre" data-entree data-entree-delai="100">{t.surtitre}</p>
+    <h2 id="cta-final-titre" class="cta-final__titre" data-entree>
+      {t.titre.map((m) => (m.accent ? <span class="accent">{m.texte}</span> : m.texte))}
+    </h2>
+    <div class="cta-final__vague" aria-hidden="true">
+      <Vague largeur={59} couleur="var(--color-brand-blanc)" />
+    </div>
+    <p class="cta-final__texte">{t.texte}</p>
+    <div class="cta-final__actions">
+      <Bouton variante="creme" href={lienWhatsapp(t.message)} target="_blank" rel="noopener" data-clic-sortant="whatsapp-cta-final" class="cta-final__bouton">
+        <IconeWhatsapp class="cta-final__icone" />
+        {t.whatsapp}
+        <span class="visually-hidden"> {carte[lang].nouvelOnglet}</span>
+      </Bouton>
+      <Bouton variante="ciel" href={route('vacances', lang)}>{t.locations}</Bouton>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta-final {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--layout-bloc-sombre);
+    min-height: 520px; /* TOKEN MANQUANT : hauteur du bloc de conclusion */
+    margin: 0 auto var(--space-8);
+    padding: var(--space-section-y) var(--space-bloc-x);
+    overflow: hidden;
+    border-radius: var(--radius-carte);
+    background-color: var(--color-brand-marine);
+    color: var(--color-text-inverse);
+    text-align: center;
+  }
+  .cta-final__photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Voile : le texte blanc reste lisible sur la photo (même principe que le hero). */
+  .cta-final::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-brand-marine) 72%, transparent), color-mix(in srgb, var(--color-brand-marine) 88%, transparent));
+  }
+  .cta-final__contenu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 720px; /* TOKEN MANQUANT : largeur du texte */
+  }
+  .cta-final__surtitre {
+    font-size: var(--font-size-surtitre);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-surtitre);
+    text-transform: uppercase;
+    color: var(--color-brand-ciel-pale);
+  }
+  .cta-final__titre {
+    padding-top: var(--space-3);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .cta-final__vague {
+    padding-top: var(--space-4);
+    line-height: 0;
+  }
+  .cta-final__vague :global(.vague) {
+    display: block;
+    width: 59px;
+  }
+  .cta-final__texte {
+    padding-top: var(--space-5);
+    font-size: var(--font-size-corps);
+    line-height: var(--font-line-height-corps);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .cta-final__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    padding-top: var(--space-7);
+  }
+  .cta-final :global(.cta-final__bouton) {
+    gap: var(--space-2);
+  }
+  .cta-final :global(.cta-final__icone) {
+    flex-shrink: 0;
+    width: 1.2em;
+    height: 1.2em;
+  }
+
+  @media (max-width: 767px) {
+    .cta-final {
+      width: 90vw;
+      min-height: 0;
+      margin-bottom: var(--space-7);
+      padding: var(--space-section-y) var(--space-5);
+    }
+    .cta-final__surtitre {
+      font-size: var(--font-size-legal);
+      line-height: var(--font-line-height-legal);
+    }
+    .cta-final__texte {
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+    .cta-final__actions {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+    }
+  }
+</style>

@@ -1,0 +1,480 @@
+---
+// Page « Locations de vacances », commune aux 3 langues (voir Web/specs/catalogues.md) :
+// en-tête de page, onglets, barre de recherche Lodgify, cartes des logements Lodgify puis Casa Iscaja,
+// puis les propriétés
+// partenaires (« Autres propriétés que nous recommandons »).
+// Carte façon Airbnb (demande de Sasha du 2026-12-07) : cartes sur 2 colonnes à gauche, carte collante à
+// droite (correction de Sasha, même jour) ; en tablette et mobile, la carte passe au-dessus de la liste, à hauteur fixe.
+import ProprietesLayout from '../../layouts/ProprietesLayout.astro';
+import type { Lang } from '../../i18n/config';
+import { route, routes } from '../../i18n/routes';
+import { parCatalogue } from '../../content/proprietes';
+import { catalogueVacances } from '../../content/proprietes/catalogues';
+import EntetePage from '../proprietes/EntetePage.astro';
+import fondNosLocations from '../../assets/catalogue/fond-nos-locations.jpg';
+import OngletsCatalogue from '../proprietes/OngletsCatalogue.astro';
+import RechercheLodgify from '../proprietes/RechercheLodgify.astro';
+import GrilleProprietes from '../proprietes/GrilleProprietes.astro';
+import Bouton from '../ui/Bouton.astro';
+import CarteLocations from '../proprietes/CarteLocations.astro';
+import { listeProprietes } from '../proprietes/donneesStructurees';
+import { htmlLang } from '../../i18n/config';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = catalogueVacances[lang];
+const site = Astro.site ?? new URL('https://maisonbleuecr.com');
+
+// Bouton « Voir toutes les disponibilités » retiré le 2026-12-09 (Sasha) : il menait au portail Lodgify,
+// ancien et à un seul logement ; la barre « Vos dates » fait déjà la recherche sur tous les logements.
+// Ordre du champ « ordre » (proprietes.ts et Sanity), comptes Lodgify mélangés : Casa Iscaja en 2e
+// position depuis le 2026-12-16 (avant, les logements des autres comptes passaient après les nôtres).
+const vacances = parCatalogue('vacances');
+const partenaires = parCatalogue('partenaire');
+const jsonLd = [listeProprietes(vacances, lang, t.titreGrille, route('vacances', lang), site)];
+---
+
+<ProprietesLayout
+  lang={lang}
+  title={t.seo.title}
+  description={t.seo.description}
+  alternates={routes.vacances}
+  rubrique="vacances"
+  pageRubrique
+  jsonLd={jsonLd}
+>
+  <EntetePage surtitre={t.entete.surtitre} titre={t.entete.titre} intro={t.entete.intro} chevauchement fond={fondNosLocations} cadrage="50% 40%" />
+  <OngletsCatalogue lang={lang} actif="vacances" chevauche />
+
+  <div class="catalogue">
+    <RechercheLodgify lang={lang} titre={t.recherche.titre} texte={t.recherche.texte} />
+
+    <section class="catalogue__liste" aria-labelledby="grille-titre">
+      <h2 id="grille-titre" class="visually-hidden">{t.titreGrille}</h2>
+      {/* Résultat de la recherche « Vos dates » : rempli par le script plus bas quand l'adresse porte des dates ou des voyageurs. */}
+      <div class="catalogue__resultat" data-resultat data-textes={JSON.stringify(t.resultats)} data-locale={htmlLang[lang]} hidden>
+        <p class="catalogue__resultat-texte" aria-live="polite" data-resultat-texte></p>
+        <a class="catalogue__resultat-effacer" href={route('vacances', lang)}>{t.resultats.effacer}</a>
+      </div>
+      <div class="catalogue__disposition">
+        <div class="catalogue__cartes">
+          <GrilleProprietes lang={lang} proprietes={vacances} colonnes={2} titre="h3" etiquette="grille-titre" />
+        </div>
+        <div class="catalogue__carte">
+          <CarteLocations lang={lang} proprietes={vacances} />
+        </div>
+      </div>
+    </section>
+
+    {
+      partenaires.length > 0 && (
+        <section class="recommandes" aria-labelledby="recommandes-titre">
+          <div class="recommandes__texte">
+            <p class="recommandes__surtitre" data-entree data-entree-delai="100">
+              {t.partenaires.surtitre}
+            </p>
+            <h2 id="recommandes-titre" class="recommandes__titre" data-entree>
+              {t.partenaires.titre.map((m) => (m.accent ? <span class="accent">{m.texte}</span> : m.texte))}
+            </h2>
+            <p class="recommandes__intro">{t.partenaires.texte}</p>
+            <Bouton variante="ciel" href={route('partenaires', lang)} class="recommandes__lien">
+              {t.partenaires.lien}
+            </Bouton>
+          </div>
+          <div class="recommandes__slider" data-slider>
+            <div class="recommandes__fenetre">
+              <GrilleProprietes lang={lang} proprietes={partenaires} colonnes={2} slider titre="h3" etiquette="recommandes-titre" />
+              {partenaires.length > 2 && (
+                <>
+                  <button type="button" class="recommandes__fleche recommandes__fleche--prec" aria-label={t.partenaires.precedent} data-slider-prec disabled>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5" /></svg>
+                  </button>
+                  <button type="button" class="recommandes__fleche recommandes__fleche--suiv" aria-label={t.partenaires.suivant} data-slider-suiv>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3l5 5-5 5" /></svg>
+                  </button>
+                </>
+              )}
+            </div>
+            {/* Un point par position du slider (cartes restantes à voir) ; décoratifs, les flèches portent la navigation. */}
+            {partenaires.length > 2 && <div class="recommandes__points" aria-hidden="true" data-slider-points />}
+          </div>
+        </section>
+      )
+    }
+  </div>
+</ProprietesLayout>
+
+<style>
+  .catalogue {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-section-x) 0;
+  }
+  /* Liste à gauche, carte à droite (collante sous l'en-tête). */
+  .catalogue__disposition {
+    /* TOKEN MANQUANT : hauteur de l'en-tête (114 px) + marge, pour que la carte ne colle pas à la nav. */
+    --catalogue-sous-entete: calc(114px + var(--space-5));
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    gap: var(--space-7);
+  }
+  /* Résultat de la recherche : une ligne au-dessus des cartes, lien pour revenir à la liste complète. */
+  .catalogue__resultat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    margin-bottom: var(--space-6);
+    color: var(--color-text-titre);
+  }
+  .catalogue__resultat[hidden] {
+    display: none;
+  }
+  .catalogue__resultat-texte {
+    font-size: var(--font-size-corps);
+    line-height: var(--font-line-height-corps);
+  }
+  .catalogue__resultat-effacer {
+    font-size: var(--font-size-corps-s);
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .catalogue__carte {
+    position: sticky;
+    top: var(--catalogue-sous-entete);
+    height: calc(100vh - var(--catalogue-sous-entete) - var(--space-5));
+    min-height: 420px; /* TOKEN MANQUANT : hauteur mini de la carte */
+  }
+  .catalogue__cartes {
+    min-width: 0;
+  }
+
+  /* « Autres propriétés que nous recommandons » : colonne texte (35 %) + cartes (58 %), comme « Pourquoi ». */
+  .recommandes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    /* Écart d'une section de l'accueil (144 px) avec la grille : 72 px de gap + 72 px ici. */
+    margin-top: calc(var(--space-section-y) - var(--space-8));
+    color: var(--color-text-titre);
+  }
+  .recommandes__texte {
+    display: flex;
+    flex-direction: column;
+    width: 35%;
+  }
+  .recommandes__surtitre {
+    font-size: var(--font-size-surtitre-s);
+    font-weight: var(--font-weight-medium);
+    line-height: calc(var(--font-size-surtitre-s) * 1.5);
+    text-transform: uppercase;
+  }
+  .recommandes__titre {
+    padding-top: var(--space-6);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2-moyen);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .recommandes__intro {
+    padding-top: var(--space-5);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  /* Bouton pilule du site (2026-12-12, demande de Sasha) : même style que les autres boutons. */
+  .recommandes__lien {
+    align-self: flex-start;
+    margin-top: var(--space-5);
+  }
+  /* Slider (demande de Sasha du 2026-12-09) : 2 cartes visibles, les autres en défilant, flèches sur les côtés, points dessous. */
+  .recommandes__slider {
+    width: 58%;
+    min-width: 0;
+  }
+  .recommandes__fenetre {
+    position: relative;
+  }
+  /* Flèches sur les côtés des cartes, à cheval sur leur bord (demande de Sasha du 2026-12-09) ;
+     masquées quand il n'y a plus rien à voir de ce côté. */
+  .recommandes__fleche {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--color-brand-blanc);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--color-brand-nuit) 28%, transparent); /* TOKEN MANQUANT : ombre de bouton flottant */
+    color: var(--color-brand-marine);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition:
+      background-color var(--motion-duree) var(--motion-courbe),
+      color var(--motion-duree) var(--motion-courbe),
+      opacity var(--motion-duree) var(--motion-courbe),
+      transform var(--motion-duree) var(--motion-courbe);
+  }
+  /* À cheval sur le bord des cartes, sans jamais sortir de l'écran (marge de page de 2vw en tablette). */
+  .recommandes__fleche--prec {
+    left: calc(-1 * min(24px, var(--space-section-x) - 6px));
+  }
+  .recommandes__fleche--suiv {
+    right: calc(-1 * min(24px, var(--space-section-x) - 6px));
+  }
+  .recommandes__fleche svg {
+    width: 18px;
+    height: 18px;
+  }
+  .recommandes__fleche:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .recommandes__fleche:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .recommandes__fleche:not(:disabled):hover {
+      background-color: var(--color-brand-marine);
+      color: var(--color-text-inverse);
+      transform: translateY(-50%) scale(1.06);
+    }
+  }
+  .recommandes__points {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+  }
+  .recommandes__points:empty {
+    display: none;
+  }
+  /* Points créés par le script : hors portée des styles scopés d'Astro, d'où :global. */
+  .recommandes__points :global(.recommandes__point) {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--color-brand-marine);
+    opacity: 0.25;
+    cursor: pointer;
+    transition:
+      opacity var(--motion-duree) var(--motion-courbe),
+      width var(--motion-duree) var(--motion-courbe);
+  }
+  .recommandes__points :global(.recommandes__point.est-courant) {
+    width: 22px;
+    border-radius: var(--radius-pilule);
+    opacity: 1;
+  }
+
+  @media (max-width: 1024px) {
+    .catalogue__disposition {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+    .catalogue__carte {
+      position: relative;
+      top: auto;
+      order: -1; /* au-dessus de la liste */
+      height: 360px; /* TOKEN MANQUANT : hauteur de la carte en tablette / mobile */
+      min-height: 0;
+    }
+  }
+  @media (max-width: 1100px) {
+    .recommandes__texte,
+    .recommandes__slider {
+      width: 100%;
+    }
+  }
+  @media (max-width: 767px) {
+    .catalogue {
+      gap: var(--space-7);
+      padding-top: var(--space-7);
+    }
+    .catalogue__carte {
+      height: 300px; /* TOKEN MANQUANT */
+    }
+    .recommandes {
+      gap: var(--space-6);
+      margin-top: calc(var(--space-section-y) - var(--space-7));
+    }
+    .recommandes__surtitre {
+      font-size: var(--font-size-micro);
+      line-height: calc(var(--font-size-micro) * 1.5);
+    }
+    .recommandes__titre {
+      padding-top: var(--space-3);
+    }
+    .recommandes__fleche {
+      display: none; /* au doigt : on fait glisser les cartes, les points montrent la position */
+    }
+    .recommandes__intro {
+      padding-top: var(--space-3);
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+  }
+</style>
+
+<script>
+  // Recherche « Vos dates » (2026-12-11) : la barre Lodgify recharge cette page avec
+  // ?arrival=AAAAMMJJ&departure=AAAAMMJJ&adults=…&children=… (format relevé le 2026-12-11 ; AAAA-MM-JJ accepté). On masque les logements trop petits
+  // pour le groupe et, avec des dates, ceux que Lodgify donne occupés (/api/disponibilites/). Les
+  // logements d'un autre compte (Casa Iscaja) ne sont filtrés que sur la capacité.
+  const resultat = document.querySelector<HTMLElement>('[data-resultat]');
+  const params = new URLSearchParams(location.search);
+  const lire = (...cles: string[]) => {
+    const v = (cles.map((c) => params.get(c)).find((x) => x) ?? '').replace(/^(\d{4})-?(\d{2})-?(\d{2})$/, '$1-$2-$3');
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+  };
+  const arrivee = lire('arrival', 'checkin', 'check_in', 'start');
+  const depart = lire('departure', 'checkout', 'check_out', 'end');
+  const voyageurs = (Number(params.get('adults')) || 0) + (Number(params.get('children')) || 0);
+  const avecDates = Boolean(arrivee && depart && depart > arrivee);
+
+  if (resultat && (avecDates || voyageurs > 0)) {
+    type Pluriel = { one: string; other: string };
+    const t = JSON.parse(resultat.dataset.textes!) as Record<'chargement' | 'periode' | 'aucun' | 'erreur' | 'effacer', string> & {
+      trouves: Pluriel;
+      voyageurs: Pluriel;
+    };
+    const locale = resultat.dataset.locale!;
+    const regle = new Intl.PluralRules(locale);
+    const accorder = (p: Pluriel, n: number) => (regle.select(n) === 'one' ? p.one : p.other).replace('{n}', String(n));
+    const jour = (s: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${s}T00:00:00Z`));
+    const texte = resultat.querySelector<HTMLElement>('[data-resultat-texte]')!;
+    const cartes = [...document.querySelectorAll<HTMLElement>('.catalogue__cartes [data-carte-slug]')];
+
+    resultat.hidden = false;
+    texte.textContent = t.chargement;
+    resultat.scrollIntoView({ block: 'center' });
+
+    const appliquer = (libres: Set<number> | null, erreur: boolean) => {
+      const gardees = cartes.filter((c) => {
+        const capacite = Number(c.dataset.capacite) || 0;
+        const id = Number(c.dataset.lodgifyId) || 0;
+        const assezGrand = !voyageurs || !capacite || capacite >= voyageurs;
+        const libre = !libres || !id || libres.has(id);
+        return assezGrand && libre;
+      });
+      cartes.forEach((c) => {
+        ((c.closest('li') as HTMLElement | null) ?? c).hidden = !gardees.includes(c);
+      });
+      const slugs = gardees.map((c) => c.dataset.carteSlug!);
+      (window as Window & { filtreCatalogue?: string[] | null }).filtreCatalogue = slugs;
+      document.dispatchEvent(new CustomEvent('catalogue:filtre', { detail: slugs }));
+
+      const morceaux = [
+        gardees.length ? accorder(t.trouves, gardees.length) : '',
+        avecDates ? t.periode.replace('{du}', jour(arrivee)).replace('{au}', jour(depart)) : '',
+        voyageurs ? accorder(t.voyageurs, voyageurs) : '',
+      ].filter(Boolean);
+      texte.textContent = gardees.length ? morceaux.join(' · ') : t.aucun;
+      if (erreur) texte.textContent += ` ${t.erreur}`;
+    };
+
+    if (avecDates) {
+      fetch(`/api/disponibilites/?arrivee=${arrivee}&depart=${depart}`, { headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d: { disponibles: number[] }) => appliquer(new Set(d.disponibles), false))
+        .catch(() => appliquer(null, true));
+    } else {
+      appliquer(null, false);
+    }
+  }
+
+  // Dates et voyageurs transmis aux fiches (2026-12-14) : un clic vers une fiche de cette page (carte,
+  // carte interactive, sélection) garde ?arrival=…&departure=…&adults=… ; la fiche les reprend dans son
+  // bloc « Votre séjour » au lieu de faire retaper les dates.
+  if (avecDates || voyageurs > 0) {
+    const transmis = new URLSearchParams();
+    ['arrival', 'departure', 'adults', 'children', 'infants', 'pets'].forEach((c) => {
+      const v = params.get(c);
+      if (v && /^[\d-]{1,10}$/.test(v)) transmis.set(c, v);
+    });
+    if (avecDates) {
+      transmis.set('arrival', arrivee.replace(/-/g, ''));
+      transmis.set('departure', depart.replace(/-/g, ''));
+    }
+    const base = location.pathname.endsWith('/') ? location.pathname : `${location.pathname}/`;
+    const completer = (e: Event) => {
+      const lien = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!lien || lien.origin !== location.origin || !lien.pathname.startsWith(base) || lien.pathname === base) return;
+      const u = new URL(lien.href);
+      transmis.forEach((v, c) => u.searchParams.set(c, v));
+      lien.href = u.toString();
+    };
+    // pointerdown / focusin : le lien est complété avant l'ouverture (clic, clic molette, Entrée au clavier).
+    ['pointerdown', 'focusin', 'click'].forEach((type) => document.addEventListener(type, completer, true));
+  }
+
+  // Slider « Sélection » : flèches (une carte à la fois, masquées aux extrémités) et points
+  // (un par position possible : 4 cartes, 2 visibles → 3 points).
+  document.querySelectorAll<HTMLElement>('[data-slider]').forEach((slider) => {
+    const piste = slider.querySelector<HTMLElement>('ul');
+    const prec = slider.querySelector<HTMLButtonElement>('[data-slider-prec]');
+    const suiv = slider.querySelector<HTMLButtonElement>('[data-slider-suiv]');
+    const zonePoints = slider.querySelector<HTMLElement>('[data-slider-points]');
+    if (!piste || !prec || !suiv) return;
+    const pas = () => {
+      const [a, b] = piste.children;
+      return b ? (b as HTMLElement).offsetLeft - (a as HTMLElement).offsetLeft : piste.clientWidth;
+    };
+    const positions = () => Math.max(1, Math.round((piste.scrollWidth - piste.clientWidth) / pas()) + 1);
+    const courant = () => Math.min(positions() - 1, Math.round(piste.scrollLeft / pas()));
+    // Position visée : suit les clics rapides pendant le défilement.
+    let cible = 0;
+    let fin: number | undefined;
+    const aller = (i: number) => {
+      cible = Math.max(0, Math.min(positions() - 1, i));
+      piste.scrollTo({ left: cible * pas() });
+    };
+    let points: HTMLElement[] = [];
+    const construirePoints = () => {
+      if (!zonePoints) return;
+      const n = positions();
+      if (points.length === n) return;
+      zonePoints.replaceChildren();
+      points = n < 2 ? [] : Array.from({ length: n }, (_, i) => {
+        const pt = document.createElement('span');
+        pt.className = 'recommandes__point';
+        pt.addEventListener('click', () => aller(i));
+        zonePoints.append(pt);
+        return pt;
+      });
+    };
+    const maj = () => {
+      construirePoints();
+      const i = courant();
+      points.forEach((pt, j) => pt.classList.toggle('est-courant', j === i));
+      prec.disabled = piste.scrollLeft <= 2;
+      suiv.disabled = piste.scrollLeft + piste.clientWidth >= piste.scrollWidth - 2;
+    };
+    prec.addEventListener('click', () => aller(cible - 1));
+    suiv.addEventListener('click', () => aller(cible + 1));
+    piste.addEventListener(
+      'scroll',
+      () => {
+        maj();
+        window.clearTimeout(fin);
+        fin = window.setTimeout(() => (cible = courant()), 150);
+      },
+      { passive: true },
+    );
+    new ResizeObserver(maj).observe(piste);
+    maj();
+  });
+</script>

@@ -1,0 +1,121 @@
+---
+// Catégories du blog : de vrais liens (une page par catégorie), même habillage que les onglets des
+// catalogues (pilule gris bleu, active en bleu nuit), posés à cheval sur le bas de l'en-tête de page.
+// En mobile, la rangée défile horizontalement.
+import type { Lang } from '../../i18n/config';
+import { routeBlog } from '../../i18n/routes';
+import type { Categorie } from '../../content/blog';
+import { textesBlog } from '../../content/blog/textes';
+
+interface Props {
+  lang: Lang;
+  categories: Categorie[];
+  /** Slug de la catégorie affichée, absent sur « Tous les articles ». */
+  active?: string;
+}
+const { lang, categories, active } = Astro.props;
+const t = textesBlog[lang];
+const liens = [{ slug: undefined, nom: t.filtres.tous }, ...categories.map((c) => ({ slug: c.slug, nom: c.nom[lang] }))];
+---
+
+<nav class="filtres" aria-label={t.filtres.aria}>
+  <ul class="filtres__liste" role="list" data-filtres>
+    {
+      liens.map((l) => (
+        <li>
+          <a class="filtres__lien" href={routeBlog(lang, l.slug)} aria-current={l.slug === active ? 'page' : undefined}>
+            {l.nom}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  // Rangée qui défile (mobile) : fondu sur le bord où il reste des catégories à voir ;
+  // la catégorie active est amenée dans la vue.
+  document.querySelectorAll<HTMLElement>('[data-filtres]').forEach((liste) => {
+    const maj = () => {
+      const deborde = liste.scrollWidth > liste.clientWidth + 1;
+      liste.classList.toggle('a-suite', deborde && liste.scrollLeft + liste.clientWidth < liste.scrollWidth - 1);
+      liste.classList.toggle('a-debut', deborde && liste.scrollLeft > 1);
+    };
+    liste.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    liste.addEventListener('scroll', maj, { passive: true });
+    window.addEventListener('resize', maj);
+    maj();
+  });
+</script>
+
+<style>
+  .filtres {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    margin-top: -27px; /* moitié de la hauteur de la pilule, voir EntetePage `chevauchement` */
+    padding-inline: var(--space-section-x);
+  }
+  .filtres__liste {
+    display: inline-flex;
+    gap: var(--space-1);
+    max-width: 100%;
+    padding: var(--space-1);
+    overflow-x: auto;
+    border: var(--border-fin) solid var(--color-brand-ciel);
+    border-radius: var(--radius-pilule);
+    background-color: var(--color-brand-gris-bleu);
+    scrollbar-width: none;
+  }
+  .filtres__liste.a-suite {
+    mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  }
+  .filtres__liste.a-debut {
+    mask-image: linear-gradient(to right, transparent, #000 56px);
+  }
+  .filtres__liste.a-debut.a-suite {
+    mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  }
+  .filtres__liste::-webkit-scrollbar {
+    display: none;
+  }
+  .filtres__lien {
+    display: flex;
+    align-items: center;
+    min-height: 44px; /* cible tactile minimale */
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-pilule);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    letter-spacing: var(--font-letter-spacing-corps-s);
+    color: var(--color-text-titre);
+    white-space: nowrap;
+    transition:
+      background-color var(--motion-duree) var(--motion-courbe),
+      color var(--motion-duree) var(--motion-courbe);
+  }
+  .filtres__lien[aria-current='page'] {
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+  }
+  .filtres__lien:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .filtres__lien:not([aria-current='page']):hover {
+      background-color: var(--color-brand-blanc);
+    }
+  }
+  @media (max-width: 767px) {
+    .filtres {
+      padding-inline: calc(5vw + var(--space-4));
+    }
+    .filtres__lien {
+      padding: 0 var(--space-4);
+      font-size: var(--font-size-bouton-mobile);
+    }
+  }
+</style>

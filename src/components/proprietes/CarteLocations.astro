@@ -1,0 +1,523 @@
+---
+// Carte des locations de vacances, à côté de la liste (façon Airbnb, demande de Sasha du 2026-12-07).
+// Leaflet + tuiles OpenStreetMap standard (gratuites, sans clé, attribution obligatoire), un peu
+// désaturées pour rester sobres. CARTO demande désormais une clé (tuiles « API KEY REQUIRED », vu le
+// 2026-12-07). Politique d'usage OSM : trafic modéré seulement ; si le site grossit, passer à un
+// fournisseur avec clé (MapTiler, Stadia : offres gratuites) en ne changeant que l'URL ci-dessous.
+// Une pastille de prix par logement qui a une position (Lodgify, et Casa Iscaja depuis le 2026-12-11 :
+// positionsManuelles dans proprietes.ts) ; les partenaires n'en ont pas. Positions approximatives,
+// arrondies au build : voir lodgifyApi.ts.
+// Sans mention « Emplacements approximatifs » sur la carte (retirée à la demande de Sasha, 2026-12-07).
+// Survol d'une carte de la liste → pastille mise en avant, et inversement. Comme Airbnb (demande de Sasha
+// du 2026-12-09) : la petite fiche s'ouvre au clic seulement (l'ouverture au survol a été retirée), avec la
+// galerie photo en haut (flèches, points, glissement au doigt), puis nom, chiffres et prix ; toute la fiche
+// mène à la page du logement. Plusieurs logements au même endroit (les 3 de Casa Suave) : pastilles
+// empilées verticalement pour rester toutes lisibles et cliquables.
+import type { Lang } from '../../i18n/config';
+import { nomDe, type Propriete } from '../../content/proprietes';
+import { catalogueVacances } from '../../content/proprietes/catalogues';
+import { carte } from '../../content/proprietes/carte';
+import { fiche } from '../../content/proprietes/fiche';
+import { getImage } from 'astro:assets';
+import { faits, lienCarte, loyerFormate, prixFormate, sourceImage } from './outils';
+
+interface Props {
+  /** Nom de la carte pour les lecteurs d'écran ; par défaut celui de la page vacances. */
+  aria?: string;
+  lang: Lang;
+  proprietes: Propriete[];
+  class?: string;
+}
+const { lang, proprietes, class: className, aria } = Astro.props;
+const t = catalogueVacances[lang].carte;
+const g = fiche[lang].galerie;
+/** Photos de la galerie de la petite fiche (fiche de 300 px de large : images de 600 px pour les écrans denses). */
+const PHOTOS_FICHE = 10;
+const points = await Promise.all(
+  proprietes
+    .filter((p) => p.position)
+    .map(async (p) => {
+      const lien = lienCarte(p, lang);
+      // Prix de la pastille : « à partir de … / nuit » (vacances) ou loyer « … / mois » (longue durée,
+      // en dollars pour tous les visiteurs, comme sur les cartes ; carte ajoutée le 2026-12-12).
+      const prix = prixFormate(p, lang);
+      const loyer = !prix && p.catalogue === 'longue-duree' ? loyerFormate(p, lang) : null;
+      const photos = await Promise.all(
+        p.photos.slice(0, PHOTOS_FICHE).map(async (photo) => (await getImage({ ...sourceImage(photo), width: 600, format: 'webp' })).src),
+      );
+      return {
+        slug: p.slug,
+        nom: nomDe(p, lang),
+        lat: p.position!.lat,
+        lng: p.position!.lng,
+        prix: prix ?? (loyer ? { USD: loyer, EUR: loyer } : null),
+        avant: prix ? carte[lang].prix.avant : '',
+        apres: prix ? carte[lang].prix.apres : carte[lang].loyer.apres,
+        faits: faits(p, lang).join(' · '),
+        href: lien.type === 'a-venir' ? null : lien.href,
+        photos,
+        cadrage: p.cadrageCarte ?? null,
+      };
+    }),
+);
+---
+
+{
+  points.length > 0 && (
+    <div class:list={['carte-locations', className]}>
+      <div
+        class="carte-locations__carte"
+        role="region"
+        aria-label={aria ?? t.aria}
+        data-carte-locations
+        data-points={JSON.stringify(points)}
+        data-decouvrir={t.decouvrir}
+        data-precedente={g.precedente}
+        data-suivante={g.suivante}
+        data-fermer={g.fermer}
+      />
+    </div>
+  )
+}
+
+<style>
+  .carte-locations {
+    position: relative;
+    height: 100%;
+  }
+  .carte-locations__carte {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-moyen);
+    overflow: hidden;
+    background-color: var(--color-brand-gris-bleu);
+    isolation: isolate; /* les calques Leaflet (z-index 400+) restent sous l'en-tête du site */
+  }
+
+  /* Pastilles de prix */
+  .carte-locations :global(.pastille-prix) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-fin) solid var(--color-brand-gris-clair);
+    border-radius: var(--radius-pilule);
+    background-color: var(--color-brand-blanc);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--color-brand-nuit) 18%, transparent); /* TOKEN MANQUANT : ombre de pastille */
+    font-family: var(--font-family-corps);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-brand-marine);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform var(--motion-duree) var(--motion-courbe),
+      background-color var(--motion-duree) var(--motion-courbe),
+      color var(--motion-duree) var(--motion-courbe);
+  }
+  .carte-locations :global(.pastille-prix.est-active) {
+    border-color: var(--color-brand-marine);
+    background-color: var(--color-brand-marine);
+    color: var(--color-text-inverse);
+    transform: scale(1.08);
+  }
+  .carte-locations :global(.leaflet-marker-icon.est-devant) {
+    z-index: 1000 !important; /* Leaflet fixe le z-index en ligne */
+  }
+  .carte-locations :global(.leaflet-marker-icon:focus-visible) {
+    outline: none;
+  }
+  .carte-locations :global(.leaflet-marker-icon:focus-visible .pastille-prix) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Petite fiche au clic, façon Airbnb : galerie en haut, infos dessous, toute la fiche cliquable. */
+  .carte-locations :global(.pastille-prix.est-selectionnee) {
+    border-color: var(--color-brand-marine);
+    background-color: var(--color-brand-marine);
+    color: var(--color-text-inverse);
+  }
+  .carte-locations :global(.mini-fiche-popup .leaflet-popup-content-wrapper) {
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--radius-moyen);
+    box-shadow: 0 8px 28px color-mix(in srgb, var(--color-brand-nuit) 28%, transparent); /* TOKEN MANQUANT : ombre de fiche */
+  }
+  .carte-locations :global(.mini-fiche-popup .leaflet-popup-content) {
+    width: 300px !important; /* Leaflet fixe la largeur en ligne */
+    margin: 0;
+    font-family: var(--font-family-texte);
+    line-height: normal;
+    color: var(--color-text-titre);
+  }
+  .carte-locations :global(.mini-fiche-popup .leaflet-popup-tip-container) {
+    display: none; /* pas de pointe, comme Airbnb */
+  }
+  /* Bouton de fermeture : rond blanc sur la photo. */
+  .carte-locations :global(.mini-fiche-popup a.leaflet-popup-close-button) {
+    top: var(--space-2);
+    right: var(--space-2);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--color-brand-blanc);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--color-brand-nuit) 25%, transparent);
+    font: 600 18px/1 var(--font-family-texte);
+    color: var(--color-brand-marine);
+  }
+  .carte-locations :global(.mini-fiche__galerie) {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    background-color: var(--color-brand-gris-bleu);
+  }
+  .carte-locations :global(.mini-fiche__piste) {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .carte-locations :global(.mini-fiche__piste::-webkit-scrollbar) {
+    display: none;
+  }
+  .carte-locations :global(.mini-fiche__photo) {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    scroll-snap-align: start;
+  }
+  .carte-locations :global(.mini-fiche__fleche) {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--color-brand-blanc) 92%, transparent);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--color-brand-nuit) 25%, transparent);
+    color: var(--color-brand-marine);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-50%);
+    transition: opacity var(--motion-duree) var(--motion-courbe);
+  }
+  .carte-locations :global(.mini-fiche__fleche svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .carte-locations :global(.mini-fiche__fleche--precedente) {
+    left: var(--space-2);
+  }
+  .carte-locations :global(.mini-fiche__fleche--suivante) {
+    right: var(--space-2);
+  }
+  /* Flèches visibles au survol de toute la fiche, pas seulement des photos (demande de Sasha du 2026-12-09). */
+  .carte-locations :global(.mini-fiche:hover .mini-fiche__fleche:not([disabled])),
+  .carte-locations :global(.mini-fiche__fleche:focus-visible) {
+    opacity: 1;
+  }
+  .carte-locations :global(.mini-fiche__fleche:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (hover: none) {
+    .carte-locations :global(.mini-fiche__fleche) {
+      display: none; /* au doigt : on fait glisser les photos */
+    }
+  }
+  .carte-locations :global(.mini-fiche__points) {
+    position: absolute;
+    bottom: var(--space-2);
+    left: 50%;
+    display: flex;
+    gap: 5px;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .carte-locations :global(.mini-fiche__point) {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-brand-blanc);
+    opacity: 0.6;
+    transition: opacity var(--motion-duree) var(--motion-courbe), transform var(--motion-duree) var(--motion-courbe);
+  }
+  .carte-locations :global(.mini-fiche__point.est-courant) {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  .carte-locations :global(a.mini-fiche__corps) {
+    display: block;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    color: inherit;
+    text-decoration: none;
+  }
+  .carte-locations :global(.mini-fiche__nom) {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-corps);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-text-titre);
+  }
+  .carte-locations :global(.mini-fiche__faits) {
+    margin: 0;
+    font-size: var(--font-size-legal);
+    line-height: var(--font-line-height-legal);
+    color: var(--color-text-corps);
+  }
+  .carte-locations :global(.mini-fiche__prix) {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-legal);
+    color: var(--color-text-corps);
+  }
+  .carte-locations :global(.mini-fiche__prix strong) {
+    font-size: var(--font-size-corps-s);
+    color: var(--color-text-titre);
+  }
+  @media (hover: hover) {
+    .carte-locations :global(a.mini-fiche__corps:hover .mini-fiche__nom) {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  /* Mobile : la carte ne fait que 300 px de haut, fiche plus compacte pour y tenir en entier. */
+  @media (max-width: 767px) {
+    .carte-locations :global(.mini-fiche-popup .leaflet-popup-content) {
+      width: 250px !important;
+    }
+    .carte-locations :global(.mini-fiche__galerie) {
+      aspect-ratio: 2 / 1;
+    }
+    .carte-locations :global(a.mini-fiche__corps),
+    .carte-locations :global(div.mini-fiche__corps) {
+      padding: var(--space-2) var(--space-3) var(--space-3);
+    }
+  }
+  .carte-locations :global(.leaflet-tile-pane) {
+    filter: saturate(0.55) brightness(1.03); /* fond plus calme, les pastilles ressortent */
+  }
+  .carte-locations :global(.leaflet-control-attribution) {
+    font-size: 10px; /* mention légale, taille Leaflet */
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .carte-locations :global(.pastille-prix),
+    .carte-locations :global(.mini-fiche__fleche),
+    .carte-locations :global(.mini-fiche__point) {
+      transition: none;
+    }
+    .carte-locations :global(.mini-fiche__piste) {
+      scroll-behavior: auto;
+    }
+  }
+</style>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  interface Point {
+    slug: string;
+    nom: string;
+    lat: number;
+    lng: number;
+    /** Prix « à partir de » formaté dans chaque devise ; la devise du visiteur est lue sur <html>. */
+    prix: { USD: string; EUR: string } | null;
+    /** Textes autour du prix dans la petite fiche : « À partir de » / « / nuit », ou « » / « / mois ». */
+    avant: string;
+    apres: string;
+    faits: string;
+    href: string | null;
+    photos: string[];
+    cadrage: string | null;
+  }
+
+  const devise = document.documentElement.dataset.devise === 'EUR' ? 'EUR' : 'USD';
+  const echapper = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  document.querySelectorAll<HTMLElement>('[data-carte-locations]').forEach((element) => {
+    const points = JSON.parse(element.dataset.points ?? '[]') as Point[];
+    if (!points.length) return;
+
+    const carte = L.map(element, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(carte);
+
+    // Logements au même endroit : empilés (décalage vertical de l'ancre, en pixels, donc à tout zoom).
+    const groupes = new Map<string, number>();
+    const marqueurs = new Map<string, L.Marker>();
+    const HAUTEUR = 34;
+
+    points.forEach((p) => {
+      const cle = `${p.lat},${p.lng}`;
+      const rang = groupes.get(cle) ?? 0;
+      groupes.set(cle, rang + 1);
+      const total = points.filter((q) => q.lat === p.lat && q.lng === p.lng).length;
+      const decalage = (rang - (total - 1) / 2) * HAUTEUR;
+      const prix = p.prix?.[devise] ?? null;
+      const libelle = prix ?? p.nom;
+      const icone = L.divIcon({
+        className: 'carte-locations__marqueur',
+        html: `<span class="pastille-prix" data-pastille="${p.slug}">${echapper(libelle)}</span>`,
+        iconSize: undefined,
+        iconAnchor: [0, 0],
+      });
+      const marqueur = L.marker([p.lat, p.lng], { icon: icone, keyboard: true, title: p.nom, alt: p.nom, riseOnHover: true }).addTo(carte);
+      // Centrage de la pastille sur le point, décalée selon son rang dans le groupe.
+      marqueur.on('add', () => {
+        const el = marqueur.getElement();
+        if (el) el.style.transform += ` translate(-50%, calc(-50% + ${decalage}px))`;
+      });
+      const { avant, apres } = p;
+      const infos = [
+        `<p class="mini-fiche__nom">${echapper(p.nom)}</p>`,
+        p.faits && `<p class="mini-fiche__faits">${echapper(p.faits)}</p>`,
+        prix && `<p class="mini-fiche__prix">${avant ? `${echapper(avant)} ` : ''}<strong>${echapper(prix)}</strong> ${echapper(apres)}</p>`,
+      ]
+        .filter(Boolean)
+        .join('');
+      const fleche = (sens: 'precedente' | 'suivante') =>
+        `<button type="button" class="mini-fiche__fleche mini-fiche__fleche--${sens}" data-fleche="${sens}" aria-label="${echapper(element.dataset[sens] ?? '')}"${sens === 'precedente' ? ' disabled' : ''}>` +
+        `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${sens === 'precedente' ? 'M10 3 5 8l5 5' : 'M6 3l5 5-5 5'}"/></svg></button>`;
+      // Photos décoratives (le nom du logement est dans le lien juste dessous) ; la première sans chargement différé.
+      const photos = p.photos
+        .map(
+          (src, i) =>
+            `<img class="mini-fiche__photo" src="${echapper(src)}" alt="" width="600" height="400"${i ? ' loading="lazy"' : ''}${!i && p.cadrage ? ` style="object-position: ${echapper(p.cadrage)}"` : ''} draggable="false">`,
+        )
+        .join('');
+      const galerie = p.photos.length
+        ? `<div class="mini-fiche__galerie">` +
+          `<div class="mini-fiche__piste">${photos}</div>` +
+          (p.photos.length > 1
+            ? fleche('precedente') +
+              fleche('suivante') +
+              `<div class="mini-fiche__points" aria-hidden="true">${p.photos.map((_, i) => `<span class="mini-fiche__point${i ? '' : ' est-courant'}"></span>`).join('')}</div>`
+            : '') +
+          `</div>`
+        : '';
+      const corps = p.href ? `<a class="mini-fiche__corps" href="${echapper(p.href)}">${infos}</a>` : `<div class="mini-fiche__corps">${infos}</div>`;
+      marqueur.bindPopup(`<div class="mini-fiche">${galerie}${corps}</div>`, {
+        className: 'mini-fiche-popup',
+        offset: [0, decalage - 18],
+        minWidth: element.clientWidth < 500 ? 250 : 300,
+        maxWidth: element.clientWidth < 500 ? 250 : 300,
+        closeButton: true,
+        autoPanPadding: [16, 16],
+      });
+      marqueurs.set(p.slug, marqueur);
+    });
+
+    // Cadrage sur tous les logements.
+    const limites = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
+    const marge = element.clientWidth < 500 ? 28 : 60;
+    // Un seul logement (page longue durée) : zoom plus large pour situer la maison par rapport à Sámara et à la plage.
+    carte.fitBounds(limites, { padding: [marge, marge], maxZoom: points.length === 1 ? 12 : 15, animate: false });
+
+    // Leaflet recalcule sa taille quand le conteneur change (passage desktop / mobile, défilement collant).
+    new ResizeObserver(() => carte.invalidateSize({ animate: false })).observe(element);
+
+    // Survol synchronisé carte ↔ liste.
+    const activer = (slug: string, actif: boolean) => {
+      const m = marqueurs.get(slug);
+      const el = m?.getElement();
+      el?.querySelector('.pastille-prix')?.classList.toggle('est-active', actif);
+      el?.classList.toggle('est-devant', actif);
+      document.querySelector(`[data-carte-slug="${slug}"]`)?.classList.toggle('est-survolee', actif);
+    };
+    document.querySelectorAll<HTMLElement>('[data-carte-slug]').forEach((carteListe) => {
+      const slug = carteListe.dataset.carteSlug!;
+      if (!marqueurs.has(slug)) return;
+      carteListe.addEventListener('mouseenter', () => activer(slug, true));
+      carteListe.addEventListener('mouseleave', () => activer(slug, false));
+      carteListe.addEventListener('focusin', () => activer(slug, true));
+      carteListe.addEventListener('focusout', () => activer(slug, false));
+    });
+    marqueurs.forEach((m, slug) => {
+      m.on('mouseover', () => activer(slug, true));
+      m.on('mouseout', () => activer(slug, false));
+    });
+
+    // Recherche « Vos dates » (CatalogueVacances.astro) : seuls les logements retenus restent sur la carte.
+    // L'état est aussi posé sur window, la carte pouvant se créer après le filtrage.
+    const filtrer = (slugs: string[] | null) => {
+      marqueurs.forEach((m, slug) => (!slugs || slugs.includes(slug) ? m.addTo(carte) : m.remove()));
+      const restants = points.filter((p) => !slugs || slugs.includes(p.slug));
+      if (restants.length) carte.fitBounds(L.latLngBounds(restants.map((p) => [p.lat, p.lng] as [number, number])), { padding: [marge, marge], maxZoom: 15, animate: false });
+    };
+    const fenetre = window as Window & { filtreCatalogue?: string[] | null };
+    if (fenetre.filtreCatalogue) filtrer(fenetre.filtreCatalogue);
+    document.addEventListener('catalogue:filtre', (e) => filtrer((e as CustomEvent<string[] | null>).detail));
+
+    // Pastille de la fiche ouverte : reste foncée tant que la fiche est ouverte (comme Airbnb).
+    marqueurs.forEach((m) => {
+      m.on('popupopen', () => m.getElement()?.querySelector('.pastille-prix')?.classList.add('est-selectionnee'));
+      m.on('popupclose', () => m.getElement()?.querySelector('.pastille-prix')?.classList.remove('est-selectionnee'));
+    });
+
+    // Galerie de la petite fiche : flèches (souris), glissement (doigt, défilement natif), points.
+    carte.on('popupopen', (e) => {
+      const fiche = e.popup.getElement();
+      fiche?.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', element.dataset.fermer ?? '');
+      const piste = fiche?.querySelector<HTMLElement>('.mini-fiche__piste');
+      if (!fiche || !piste || piste.dataset.pret) return;
+      piste.dataset.pret = '1';
+      const nb = piste.children.length;
+      const points = fiche.querySelectorAll('.mini-fiche__point');
+      const precedente = fiche.querySelector<HTMLButtonElement>('[data-fleche="precedente"]');
+      const suivante = fiche.querySelector<HTMLButtonElement>('[data-fleche="suivante"]');
+      const courant = () => Math.round(piste.scrollLeft / piste.clientWidth);
+      const lent = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Photo visée : suit les clics rapides (deux clics pendant le défilement = deux photos).
+      let cible = 0;
+      let fin: number | undefined;
+      const aller = (i: number) => {
+        cible = Math.max(0, Math.min(nb - 1, i));
+        piste.scrollTo({ left: cible * piste.clientWidth, behavior: lent ? 'smooth' : 'auto' });
+      };
+      const majPoints = () => {
+        const i = courant();
+        points.forEach((pt, j) => pt.classList.toggle('est-courant', j === i));
+        if (precedente) precedente.disabled = i === 0;
+        if (suivante) suivante.disabled = i >= nb - 1;
+      };
+      piste.addEventListener(
+        'scroll',
+        () => {
+          majPoints();
+          window.clearTimeout(fin);
+          fin = window.setTimeout(() => (cible = courant()), 150); // fin du défilement (glissement au doigt compris)
+        },
+        { passive: true },
+      );
+      precedente?.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        aller(cible - 1);
+      });
+      suivante?.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        aller(cible + 1);
+      });
+      // Clic sur une photo : ouvre la page du logement, comme le reste de la fiche.
+      const lien = fiche.querySelector<HTMLAnchorElement>('a.mini-fiche__corps');
+      if (lien) {
+        piste.style.cursor = 'pointer';
+        piste.addEventListener('click', () => lien.click());
+      }
+    });
+  });
+</script>

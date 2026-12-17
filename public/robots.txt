@@ -1,0 +1,6 @@
+# Maison Bleue : tout le site est ouvert aux moteurs de recherche, sauf les routes techniques.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://maisonbleuecr.com/sitemap-index.xml

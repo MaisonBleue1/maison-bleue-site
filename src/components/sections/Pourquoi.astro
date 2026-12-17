@@ -1,0 +1,213 @@
+---
+// « Pourquoi Maison Bleue ? » : colonne texte + mosaïque 2 × 2 (3 cartes de couleur + 1 photo).
+// Référence : #pourquoi sur maisonbleuecr.com (relevé 1440 et 390 px).
+// Les valeurs en vw sont celles du site actuel quand aucun token ne correspond (mobile surtout).
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import { pourquoi } from '../../content/accueil/pourquoi';
+import Bouton from '../ui/Bouton.astro';
+import Vague from '../ui/Vague.astro';
+import photo from '../../assets/accueil/keegan-checks-NlxyCPK2vLg-unsplash-scaled.jpg';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = pourquoi[lang];
+---
+
+<section id="pourquoi" class="pourquoi" aria-labelledby="pourquoi-titre">
+  <div class="pourquoi__texte">
+    <p class="pourquoi__surtitre" data-entree data-entree-delai="100">{t.surtitre}</p>
+    <h2 id="pourquoi-titre" class="pourquoi__titre" data-entree>
+      {
+        t.titre.map((m) => (
+          <>
+            {m.retour && <br />}
+            {m.accent ? <span class="accent">{m.texte}</span> : m.texte}
+          </>
+        ))
+      }
+    </h2>
+    <p class="pourquoi__intro">{t.texte}</p>
+    <div class="pourquoi__action">
+      <Bouton variante="ciel" href={t.bouton.ancre} class="pourquoi__bouton">{t.bouton.libelle}</Bouton>
+    </div>
+  </div>
+
+  <ul class="pourquoi__mosaique" role="list">
+    {
+      t.cartes.map((carte) => (
+        <li class:list={['pourquoi__carte', `pourquoi__carte--${carte.fond}`]}>
+          <h3 class="pourquoi__carte-titre">{carte.titre}</h3>
+          <p class="pourquoi__carte-texte">{carte.texte}</p>
+          <span class="pourquoi__vague">
+            <Vague largeur={59} couleur="var(--color-brand-creme-2)" />
+          </span>
+        </li>
+      ))
+    }
+    <li class="pourquoi__carte pourquoi__carte--photo">
+      <Image
+        src={photo}
+        alt={t.photoAlt}
+        widths={[336, 592, 672]}
+        sizes="(max-width: 767px) 76vw, 336px"
+        class="pourquoi__photo"
+        loading="lazy"
+      />
+    </li>
+  </ul>
+</section>
+
+<style>
+  .pourquoi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    padding: var(--space-section-y) var(--space-section-x);
+    color: var(--color-text-titre);
+  }
+
+  /* Colonne texte : 35 % de la largeur utile, comme sur le site actuel */
+  .pourquoi__texte {
+    display: flex;
+    flex-direction: column;
+    width: 35%;
+  }
+  .pourquoi__surtitre {
+    font-size: var(--font-size-surtitre-s);
+    font-weight: var(--font-weight-medium);
+    line-height: calc(var(--font-size-surtitre-s) * 1.5);
+    text-transform: uppercase;
+  }
+  .pourquoi__titre {
+    padding-top: var(--space-6);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-h2);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .pourquoi__intro {
+    padding-top: var(--space-6);
+    margin-bottom: var(--space-3);
+    letter-spacing: var(--font-letter-spacing-corps);
+  }
+  .pourquoi__action {
+    padding-top: var(--space-3);
+  }
+
+  /* Mosaïque 2 × 2 : 58 % de la largeur utile, cartes à 47,85 % */
+  .pourquoi__mosaique {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+    width: 58%;
+  }
+  .pourquoi__carte {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    width: 47.85%;
+    min-height: 279px; /* mise en page : 31vh à 900 px de haut sur le site actuel */
+    padding: var(--space-7);
+    border-radius: var(--radius-carte);
+    color: var(--color-text-inverse);
+  }
+  .pourquoi__carte--ciel {
+    background-color: var(--color-brand-ciel);
+  }
+  .pourquoi__carte--ardoise {
+    background-color: var(--color-brand-ardoise);
+  }
+  .pourquoi__carte--nuit {
+    background-color: var(--color-brand-nuit);
+  }
+  .pourquoi__carte-titre {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-titre-carte);
+    letter-spacing: var(--font-letter-spacing-titre);
+  }
+  .pourquoi__carte-texte {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+  }
+  .pourquoi__vague {
+    display: block;
+    width: 59px; /* mise en page : hauteur 0,5vw sur le site actuel */
+    margin-top: var(--space-5);
+    line-height: 0;
+  }
+  .pourquoi__vague :global(.vague) {
+    width: 100%;
+  }
+  .pourquoi__carte--photo {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+  }
+  .pourquoi__photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 767px) {
+    .pourquoi {
+      gap: 10vw;
+    }
+    .pourquoi__texte {
+      width: 100%;
+      gap: 3vw;
+    }
+    .pourquoi__surtitre {
+      font-size: var(--font-size-micro);
+      line-height: calc(var(--font-size-micro) * 1.5);
+    }
+    .pourquoi__titre {
+      margin-top: -2vw;
+      padding-top: 0;
+    }
+    .pourquoi__intro {
+      padding-top: 2vw;
+      letter-spacing: var(--font-letter-spacing-corps-s);
+    }
+    .pourquoi__action {
+      padding-top: 1vw;
+    }
+    .pourquoi__texte :global(.pourquoi__bouton) {
+      font-size: var(--font-size-legal);
+    }
+    .pourquoi__mosaique {
+      width: 100%;
+      gap: 5vw;
+    }
+    .pourquoi__carte {
+      width: 100%;
+      min-height: 0;
+      gap: var(--space-1);
+      padding: var(--space-section-x-sombre);
+    }
+    .pourquoi__carte-texte {
+      font-size: var(--font-size-legal);
+      line-height: var(--font-line-height-legal);
+    }
+    .pourquoi__vague {
+      width: 40px; /* mise en page : hauteur 0,3rem sur le site actuel */
+      margin-top: var(--space-4);
+      margin-bottom: var(--space-1);
+    }
+    .pourquoi__carte--photo {
+      order: -1;
+      height: 253px; /* mise en page : 30vh à 844 px de haut sur le site actuel */
+      padding: 0;
+    }
+  }
+</style>

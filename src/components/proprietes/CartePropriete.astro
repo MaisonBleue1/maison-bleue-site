@@ -1,0 +1,310 @@
+---
+// Carte de propriété, unique pour les trois catalogues. La variante découle des données :
+//   - vacances (Lodgify Maison Bleue) : lien vers la fiche du portail Lodgify, nouvel onglet ;
+//     tant que le lien est null, la carte n'est pas cliquable et l'indique (« Lien de réservation à venir ») ;
+//   - vacances, compte externe (Casa Iscaja) : lien vers le site des propriétaires (UTM), nouvel onglet,
+//     pastille « Site des propriétaires » sur la photo et nom de domaine visible en pied de carte ;
+//   - longue durée : lien vers la fiche sur notre site, loyer mensuel (ou « Prix sur demande ») ;
+//   - partenaire : lien vers la fiche sur notre site (contact WhatsApp Business), type de séjour, sans
+//     pastille (demande de Sasha du 2026-12-09, qui remplace la carte WhatsApp sans fiche du même jour).
+// Contenu identique pour toutes les cartes, sur le modèle de Studio Nalu (demande de Sasha du 2026-12-09) :
+// nom, infos clés sur une ligne (voyageurs, chambres, salles de bain, surface, puis type de séjour ou
+// disponibilité), une ligne de prix toujours présente, pied « Découvrir la propriété ». Ni lieu ni accroche
+// (ils restent sur la fiche).
+// Prix : « À partir de … / nuit » pour les logements Lodgify (prix minimum lu au build, demande de Sasha
+// du 2026-12-07 qui remplace « pas de prix sur les cartes » du brief). Les infos null ne s'affichent
+// pas : jamais de chiffre inventé.
+// Toute la carte est cliquable (lien étiré sur le titre) ; les liens sortants portent
+// data-clic-sortant="<slug>" pour la mesure d'audience.
+// Habillage (RDV du 2026-12-07, Martin) : bleu nuit et texte blanc, comme les blocs sombres du site.
+// L'ancien habillage gris bleu était jugé « trop tableau Word ».
+import { Image } from 'astro:assets';
+import type { Lang } from '../../i18n/config';
+import { nomDe, type Propriete } from '../../content/proprietes';
+import { carte } from '../../content/proprietes/carte';
+import EmplacementPhoto from './EmplacementPhoto.astro';
+import { faits, lienCarte, loyerFormate, prixFormate, sourceImage } from './outils';
+import Montant from '../ui/Montant.astro';
+
+interface Props {
+  propriete: Propriete;
+  lang: Lang;
+  /** Niveau du titre selon la page (h2 sur un catalogue sans titre de grille visible, h3 sinon). */
+  titre?: 'h2' | 'h3';
+  /** Attribut sizes de la photo, selon la grille qui contient la carte. */
+  sizes?: string;
+}
+
+const { propriete: p, lang, titre: Titre = 'h3', sizes = '(max-width: 767px) calc(100vw - 126px), 360px' } = Astro.props;
+const t = carte[lang];
+const lien = lienCarte(p, lang);
+const nom = nomDe(p, lang);
+const externe = lien.type === 'lodgify' || lien.type === 'proprietaires';
+// Type de séjour (partenaires) et disponibilité (longue durée) rejoignent la ligne des infos clés.
+const infos = [
+  ...faits(p, lang),
+  ...(p.catalogue === 'partenaire' && p.typeSejour ? [t.typeSejour[p.typeSejour]] : []),
+  ...(p.disponibilite?.[lang] ? [p.disponibilite[lang]!] : []),
+];
+const photo = p.photos[0];
+const prix = prixFormate(p, lang);
+const loyer = p.catalogue === 'longue-duree' ? loyerFormate(p, lang) : null;
+---
+
+<article
+  class:list={['carte-propriete', { 'carte-propriete--inactive': lien.type === 'a-venir' }]}
+  data-carte-slug={p.slug}
+  data-lodgify-id={p.lodgifyId && !p.compteExterne ? p.lodgifyId : undefined}
+  data-capacite={p.capacite ?? undefined}
+>
+  <div class="carte-propriete__media">
+    {
+      photo ? (
+        <Image
+          {...sourceImage(photo)}
+          alt={photo.alt[lang]}
+          widths={[360, 540, 720]}
+          sizes={sizes}
+          class="carte-propriete__photo"
+          style={p.cadrageCarte ? `object-position: ${p.cadrageCarte}` : undefined}
+        />
+      ) : (
+        <EmplacementPhoto lang={lang} ratio="3 / 2" />
+      )
+    }
+    {lien.type === 'proprietaires' && <span class="carte-propriete__pastille">{t.siteProprietaires}</span>}
+  </div>
+
+  <!-- Corps en deux blocs (2026-12-09) : le nom en haut, puis infos et prix calés en bas. Les infos
+       réservent deux lignes : d'une carte à l'autre d'une même rangée, infos et prix restent alignés,
+       que le nom ou les infos tiennent sur une ou deux lignes. -->
+  <div class="carte-propriete__corps">
+    <div class="carte-propriete__entete">
+    <Titre class="carte-propriete__nom">
+      {
+        lien.type === 'a-venir' ? (
+          nom
+        ) : (
+          <a
+            class="carte-propriete__lien"
+            href={lien.href}
+            target={externe ? '_blank' : undefined}
+            rel={externe ? 'noopener' : undefined}
+            data-clic-sortant={externe ? p.slug : undefined}
+          >
+            {nom}
+            {externe && <span class="visually-hidden"> {t.nouvelOnglet}</span>}
+          </a>
+        )
+      }
+    </Titre>
+    </div>
+    <div class="carte-propriete__details">
+    <ul class="carte-propriete__faits" role="list">
+      {infos.map((f) => (
+        <li>{f}</li>
+      ))}
+    </ul>
+    <p class="carte-propriete__prix">
+      {
+        prix ? (
+          [t.prix.avant, ' ', <strong><Montant valeurs={prix} /></strong>, ' ', t.prix.apres]
+        ) : loyer ? (
+          [<strong class="carte-propriete__montant">{loyer}</strong>, ' ', t.loyer.apres]
+        ) : (
+          t.loyer.surDemande
+        )
+      }
+    </p>
+    </div>
+  </div>
+
+  <!-- L'action répète le lien du titre : masquée aux lecteurs d'écran, sauf la mention du site de
+       destination (Casa Iscaja) et « lien à venir », qui apportent une information. -->
+  <p class="carte-propriete__pied" aria-hidden={lien.type === 'lodgify' || lien.type === 'interne' ? 'true' : undefined}>
+    {lien.type === 'a-venir' && <span class="carte-propriete__a-venir">{t.lienAVenir}</span>}
+    {lien.type === 'lodgify' && t.reserver}
+    {lien.type === 'interne' && t.voirFiche}
+    {
+      lien.type === 'proprietaires' && (
+        <>
+          <span class="carte-propriete__destination">
+            <span class="visually-hidden">{t.siteProprietaires} : </span>
+            <strong>{lien.domaine}</strong>
+          </span>
+        </>
+      )
+    }
+  </p>
+</article>
+
+<style>
+  .carte-propriete {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: var(--space-4);
+    border: var(--border-fin) solid var(--color-surface-sombre);
+    border-radius: var(--radius-carte);
+    background-color: var(--color-surface-sombre);
+    color: var(--color-text-inverse);
+    transition: border-color var(--motion-duree) var(--motion-courbe);
+  }
+
+  .carte-propriete__media {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-petit);
+  }
+  .carte-propriete__photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    transition: transform var(--motion-duree-lente) var(--motion-courbe);
+  }
+  .carte-propriete__pastille {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pilule);
+    background-color: var(--color-brand-creme);
+    font-size: var(--font-size-micro);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-legal);
+    letter-spacing: var(--font-letter-spacing-corps);
+    text-transform: uppercase;
+    color: var(--color-brand-anthracite);
+  }
+
+  .carte-propriete__corps {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-3) var(--space-5);
+  }
+  .carte-propriete__entete {
+    flex: 1;
+  }
+  .carte-propriete__details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .carte-propriete__nom {
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-carte);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-titre-service);
+    letter-spacing: var(--font-letter-spacing-titre);
+    color: var(--color-text-inverse);
+  }
+  .carte-propriete__faits {
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    letter-spacing: var(--font-letter-spacing-corps-s);
+  }
+  .carte-propriete__faits {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    column-gap: var(--space-2);
+    min-height: 2lh; /* deux lignes réservées : prix alignés d'une carte à l'autre */
+  }
+  /* Séparateur après chaque info sauf la dernière : en cas de retour à la ligne, il reste en fin de ligne. */
+  .carte-propriete__faits li:not(:last-child)::after {
+    content: '·';
+    margin-inline-start: var(--space-2);
+    color: var(--color-text-accent);
+  }
+
+  .carte-propriete__prix {
+    margin-top: var(--space-1);
+    font-size: var(--font-size-corps-s);
+    line-height: var(--font-line-height-corps-s);
+    letter-spacing: var(--font-letter-spacing-corps-s);
+  }
+  .carte-propriete__prix .carte-propriete__montant {
+    margin-inline: 0;
+  }
+  .carte-propriete__prix strong {
+    margin-inline: var(--space-2);
+    font-family: var(--font-family-titre);
+    font-size: var(--font-size-titre-service);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-inverse);
+  }
+
+  /* Lien étiré : toute la carte est cliquable, le nom reste le texte du lien. */
+  .carte-propriete__lien {
+    border-radius: var(--radius-xs);
+  }
+  .carte-propriete__lien::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--radius-carte);
+  }
+  .carte-propriete__lien:focus-visible {
+    outline: none;
+  }
+  .carte-propriete__lien:focus-visible::after {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .carte-propriete__pied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: auto;
+    padding: var(--space-4) var(--space-3) var(--space-2);
+    border-top: var(--border-fin) solid color-mix(in srgb, var(--color-brand-ciel) 35%, transparent);
+    font-size: var(--font-size-corps-s);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-line-height-corps-s);
+    color: var(--color-text-inverse);
+  }
+  .carte-propriete__destination strong {
+    font-weight: var(--font-weight-bold);
+  }
+  .carte-propriete__a-venir {
+    font-weight: var(--font-weight-regular);
+    font-style: italic;
+    color: var(--color-brand-gris-bleu-2);
+  }
+  .carte-propriete--inactive .carte-propriete__pied {
+    border-top-style: dashed;
+  }
+
+  /* Pastille survolée sur la carte de la page vacances (CarteLocations). */
+  .carte-propriete.est-survolee {
+    border-color: var(--color-brand-ciel);
+  }
+
+  @media (hover: hover) {
+    .carte-propriete:not(.carte-propriete--inactive):hover {
+      border-color: var(--color-brand-ciel);
+    }
+    .carte-propriete:not(.carte-propriete--inactive):hover .carte-propriete__photo {
+      transform: scale(1.03);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .carte-propriete__corps {
+      padding: var(--space-4) var(--space-2);
+    }
+    .carte-propriete__faits {
+      min-height: 0; /* une carte par ligne : rien à aligner */
+    }
+    .carte-propriete__pied {
+      padding-inline: var(--space-2);
+    }
+  }
+</style>

@@ -1,0 +1,9 @@
+---
+// Articles du blog (en), à la racine de la langue comme sur WordPress. Voir components/blog/chemins.ts.
+import ArticleBlog from '../../components/pages/ArticleBlog.astro';
+import { cheminsArticles } from '../../components/blog/chemins';
+
+export const getStaticPaths = () => cheminsArticles('en');
+---
+
+<ArticleBlog {...(Astro.props as Parameters<typeof ArticleBlog>[0])} />

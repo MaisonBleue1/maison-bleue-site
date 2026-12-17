@@ -1,0 +1,124 @@
+---
+// Grille de cartes de propriété. 3 colonnes (catalogues) ou 4 (accueil), 2 en tablette, 1 en mobile,
+// une rangée incomplète est centrée.
+// Les cartes entrent en fondu (data-entree="fondu" de global.css), décalées de 100 ms par colonne.
+import type { Lang } from '../../i18n/config';
+import type { Propriete } from '../../content/proprietes';
+import CartePropriete from './CartePropriete.astro';
+
+interface Props {
+  lang: Lang;
+  proprietes: Propriete[];
+  colonnes?: 2 | 3 | 4;
+  /** Niveau du titre de chaque carte. */
+  titre?: 'h2' | 'h3';
+  /** id d'un titre qui nomme la liste (aria-labelledby). */
+  etiquette?: string;
+  /** Mobile : rangée qui défile horizontalement (accueil) au lieu d'une colonne de cartes. */
+  defilant?: boolean;
+  /** Slider à toutes les tailles : `colonnes` cartes visibles, les autres en défilant (1 carte à 82 % en mobile). */
+  slider?: boolean;
+  class?: string;
+}
+const { lang, proprietes, colonnes = 3, titre = 'h3', etiquette, defilant = false, slider = false, class: className } = Astro.props;
+const sizes = `(max-width: 767px) calc(100vw - 126px), (max-width: 1100px) 40vw, ${Math.round(84 / colonnes)}vw`;
+const delais = ['', '100', '200', '300'];
+---
+
+<ul class:list={['grille-proprietes', `grille-proprietes--${colonnes}`, { 'grille-proprietes--defilant': defilant, 'grille-proprietes--slider': slider }, className]} role="list" aria-labelledby={etiquette}>
+  {
+    proprietes.map((p, i) => (
+      // Slider : seules les cartes visibles au départ entrent en fondu (les autres ne s'effacent pas pendant le défilement).
+      <li data-entree={slider && i >= colonnes ? undefined : 'fondu'} data-entree-delai={(slider && i >= colonnes) ? undefined : delais[i % colonnes] || undefined}>
+        <CartePropriete propriete={p} lang={lang} titre={titre} sizes={sizes} />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  /* Flex plutôt que grille : une dernière rangée incomplète (5 cartes sur 3 colonnes) reste centrée. */
+  .grille-proprietes {
+    --grille-gap: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--grille-gap);
+  }
+  .grille-proprietes > li {
+    flex: 0 0 calc((100% - (var(--grille-colonnes) - 1) * var(--grille-gap)) / var(--grille-colonnes));
+    min-width: 0;
+  }
+  .grille-proprietes--2 {
+    --grille-colonnes: 2;
+  }
+  .grille-proprietes--3 {
+    --grille-colonnes: 3;
+  }
+  .grille-proprietes--4 {
+    --grille-colonnes: 4;
+  }
+  /* Slider : une seule rangée qui défile, cartes aimantées. */
+  .grille-proprietes--slider {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding-bottom: var(--space-2); /* place pour l'ombre des cartes */
+  }
+  .grille-proprietes--slider::-webkit-scrollbar {
+    display: none;
+  }
+  .grille-proprietes--slider > li {
+    scroll-snap-align: start;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grille-proprietes--slider {
+      scroll-behavior: auto;
+    }
+  }
+  @media (max-width: 1100px) {
+    .grille-proprietes--3,
+    .grille-proprietes--4 {
+      --grille-colonnes: 2;
+    }
+  }
+  @media (max-width: 767px) {
+    .grille-proprietes--2,
+    .grille-proprietes--3,
+    .grille-proprietes--4 {
+      --grille-colonnes: 1;
+      --grille-gap: var(--space-5);
+    }
+    /* Rangée défilante : cartes à 82 %, aimantées, qui débordent jusqu'au bord de l'écran. */
+    .grille-proprietes--defilant {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      margin-inline: calc(var(--space-section-x) * -1);
+      padding: 0 var(--space-section-x) var(--space-2);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-section-x);
+      scrollbar-width: none;
+    }
+    .grille-proprietes--defilant::-webkit-scrollbar {
+      display: none;
+    }
+    .grille-proprietes--defilant > li {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+    }
+    .grille-proprietes--slider {
+      margin-inline: calc(var(--space-section-x) * -1);
+      padding-inline: var(--space-section-x);
+      scroll-padding-inline: var(--space-section-x);
+    }
+    .grille-proprietes--slider > li {
+      flex: 0 0 82%;
+    }
+  }
+</style>
