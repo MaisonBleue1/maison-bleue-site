@@ -89,7 +89,7 @@ const saisies: Propriete[] = [
   // Numéros Lodgify : Domaine #866203, Cabina Ocean #866202, Cabina Jungle #866204, Studio Nalu #871350.
   // Liens null tant que le portail n'est pas republié avec tous les logements (voir lodgify.ts).
   // Accueil (RDV du 2026-12-07) : 3 maisons mises en avant, dans cet ordre : Domaine Casa Suave,
-  // Samara Vista Lodge, Casa Iscaja (ordreAccueil, en bas du fichier).
+  // Samara Vista Lodge, Casa Iscaja (ordreAccueil, en bas du fichier) ; Casa Oasis en 4e depuis le 2026-12-18.
   // Ordre du catalogue des vacances (demande de Martin transmise par Sasha le 2026-12-16) : Domaine 1,
   // Casa Iscaja 2 (champ « ordre » dans Sanity), Samara Vista Lodge 3, Casa Oasis 4, Cabina Ocean 5,
   // Cabina Jungle 6, Studio Nalu 7, Solara 8, puis les suivants.
@@ -119,7 +119,7 @@ const saisies: Propriete[] = [
   // Solara (#874999) et Casa Oasis (#877526) : mis en ligne le 2026-12-12 (demande de Sasha). Règles du séjour
   // lues dans Lodgify (« adultes uniquement » coché pour les deux : « Enfants bienvenus » non affiché).
   { nom: 'Solara', slug: 'solara', catalogue: 'vacances', lodgifyId: 874999, lienExterne: { fr: null, en: null, es: null }, ...inconnu, misEnAvant: false, ordre: 8, actif: true },
-  { nom: 'Casa Oasis', slug: 'casa-oasis', catalogue: 'vacances', lodgifyId: 877526, lienExterne: { fr: null, en: null, es: null }, ...inconnu, misEnAvant: false, ordre: 4, actif: true },
+  { nom: 'Casa Oasis', slug: 'casa-oasis', catalogue: 'vacances', lodgifyId: 877526, lienExterne: { fr: null, en: null, es: null }, ...inconnu, misEnAvant: true, ordre: 4, actif: true },
   { nom: 'Studio Nalu', slug: 'studio-nalu', catalogue: 'vacances', lodgifyId: 871350, lienExterne: { fr: null, en: null, es: null }, ...inconnu, regles: { delaiJours: 0, enfants: true }, misEnAvant: false, ordre: 7, actif: true },
   // Casa Iscaja, longue durée et partenaires : dans le CMS Sanity (src/content/sanity.ts).
 ];
@@ -263,7 +263,8 @@ export const parCatalogue = (c: Catalogue) =>
   proprietes.filter((p) => p.actif && p.catalogue === c).sort((a, b) => a.ordre - b.ordre);
 
 // L'accueil garde son ordre (RDV du 2026-12-07), indépendant de celui du catalogue.
-const ordreAccueil = ['casa-suave-domaine', 'samara-vista-lodge', 'casa-iscaja'];
+// 2026-12-18 (demande de Sasha) : Casa Oasis ajoutée en 4e carte.
+const ordreAccueil = ['casa-suave-domaine', 'samara-vista-lodge', 'casa-iscaja', 'casa-oasis'];
 const rangAccueil = (p: Propriete) => {
   const i = ordreAccueil.indexOf(p.slug);
   return i < 0 ? ordreAccueil.length + p.ordre : i;

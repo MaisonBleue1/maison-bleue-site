@@ -45,7 +45,7 @@ export interface ContenuEntete {
 const menuFr: LienMenu[] = [
   { libelle: 'Nos locations', page: 'vacances' },
   { libelle: 'Nos services', href: '#services' },
-  { libelle: 'L’équipe', href: '#histoire' },
+  { libelle: 'Notre histoire', href: '#histoire' },
   { libelle: 'Blog', page: 'blog' },
 ];
 
@@ -67,7 +67,7 @@ export const entete: Record<Lang, ContenuEntete> = {
     menu: [
       { libelle: 'Our rentals', page: 'vacances' },
       { libelle: 'Our services', href: '#services' },
-      { libelle: 'The team', href: '#histoire' },
+      { libelle: 'Our story', href: '#histoire' },
       { libelle: 'Blog', page: 'blog' },
     ],
     contact: { libelle: 'Contact us', href: '#contact' },
@@ -86,7 +86,7 @@ export const entete: Record<Lang, ContenuEntete> = {
       // « Nuestros alquileres » rétabli le 2026-12-09 (place libérée par le retrait de « ¿Por qué elegirnos? »).
       { libelle: 'Nuestros alquileres', page: 'vacances' },
       { libelle: 'Nuestros servicios', href: '#services' },
-      { libelle: 'El equipo', href: '#histoire' },
+      { libelle: 'Nuestra historia', href: '#histoire' },
       { libelle: 'Blog', page: 'blog' },
     ],
     contact: { libelle: 'Contáctanos', href: '#contact' },

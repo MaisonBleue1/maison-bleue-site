@@ -2,13 +2,13 @@
 // « Notre histoire » : texte, citation signée, carte Martin (photo en fond + voile).
 // 2026-12-12 : carte et photo de Maxime retirées à la demande du client.
 // Référence : #histoire sur maisonbleuecr.com (relevé 1440 et 390 px).
-// Photo : fond CSS sur le site actuel (Martin IMG_2340-scaled.png).
+// Photo : martin-property-manager-samara-costa-rica.webp depuis le 2026-12-18 (avant : IMG_2340-scaled.png).
 // Les valeurs en vw sont celles du site actuel quand aucun token ne correspond (mobile surtout).
 import { Image } from 'astro:assets';
 import type { Lang } from '../../i18n/config';
 import { histoire } from '../../content/accueil/histoire';
 import Vague from '../ui/Vague.astro';
-import photoMartin from '../../assets/accueil/IMG_2340-scaled.png';
+import photoMartin from '../../assets/accueil/martin-property-manager-samara-costa-rica.webp';
 
 interface Props {
   lang: Lang;
@@ -50,7 +50,7 @@ const photos = { martin: photoMartin };
             src={photos[g.photo]}
             alt={g.photoAlt}
             widths={[300, 606, 900, 1200]}
-            sizes="(max-width: 767px) 92vw, (max-width: 1024px) 520px, 41vw"
+            sizes="(max-width: 767px) 92vw, (max-width: 1024px) 520px, 50vw"
             class="histoire__photo"
             loading="lazy"
           />
@@ -136,6 +136,27 @@ const photos = { martin: photoMartin };
     width: 57%;
     min-height: 549px; /* mise en page : 61vh à 900 px de haut sur le site actuel */
     align-self: stretch;
+  }
+  /* Bureau : la carte prend toute la hauteur et toute la largeur restante du bloc texte, du surtitre à la citation (demande de Sasha du 2026-12-18). */
+  /* Même largeur que les autres sections (demande de Sasha du 2026-12-18) : texte à 42 % au lieu de 36 %,
+     la carte occupe tout le reste de la ligne. */
+  @media (min-width: 1025px) {
+    .histoire {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+    }
+    .histoire__texte {
+      width: 42%;
+    }
+    .histoire__equipe {
+      flex: 1 1 0;
+      width: auto;
+      align-content: stretch;
+    }
+    .histoire .histoire__carte {
+      width: 100%; /* sélecteur renforcé : la règle de base (72 %) est écrite plus bas */
+      min-height: 0;
+    }
   }
   .histoire__carte {
     position: relative;

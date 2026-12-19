@@ -16,18 +16,18 @@ export const proprietesAccueil: Record<Lang, ContenuProprietesAccueil> = {
     surtitre: 'Séjourner avec nous',
     titre: [{ texte: 'Nos locations de ' }, { texte: 'vacances', accent: true }],
     texte: 'Des maisons que nous connaissons de près, préparées et suivies par notre équipe sur place.',
-    bouton: 'Nos locations de vacances',
+    bouton: 'Voir toutes nos propriétés',
   },
   en: {
     surtitre: 'Stay with us',
     titre: [{ texte: 'Our vacation ' }, { texte: 'rentals', accent: true }],
     texte: 'Homes we know closely, prepared and looked after by our team on site.',
-    bouton: 'Vacation rentals',
+    bouton: 'View all our properties',
   },
   es: {
     surtitre: 'Alójese con nosotros',
     titre: [{ texte: 'Nuestros alquileres ' }, { texte: 'vacacionales', accent: true }],
     texte: 'Casas que conocemos de cerca, preparadas y atendidas por nuestro equipo en el lugar.',
-    bouton: 'Alquileres vacacionales',
+    bouton: 'Ver todas nuestras propiedades',
   },
 };

@@ -4,6 +4,8 @@
 // Les partenaires n'y apparaissent jamais. Déplaçable tel quel ailleurs dans Accueil.astro.
 // RDV du 2026-12-07 : 3 maisons affichées en entier, sans défilement (Domaine Casa Suave, Samara Vista
 // Lodge, Casa Iscaja), bouton centré sous les cartes. Titre aligné à gauche comme « Nos services ».
+// 2026-12-18 (demande de Sasha) : 4 cartes plus petites (Casa Oasis ajoutée), section resserrée pour que
+// les cartes et le bouton tiennent dans la hauteur de l'écran ; bouton « Voir toutes nos propriétés ».
 import type { Lang } from '../../i18n/config';
 import { route } from '../../i18n/routes';
 import { misesEnAvant } from '../../content/proprietes';
@@ -16,7 +18,7 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = proprietesAccueil[lang];
-const cartes = misesEnAvant().slice(0, 3);
+const cartes = misesEnAvant().slice(0, 4);
 ---
 
 {
@@ -31,7 +33,7 @@ const cartes = misesEnAvant().slice(0, 3);
         </h2>
         <p class="proprietes__intro">{t.texte}</p>
       </div>
-      <GrilleProprietes lang={lang} proprietes={cartes} colonnes={3} titre="h3" etiquette="proprietes-titre" class="proprietes__grille" />
+      <GrilleProprietes lang={lang} proprietes={cartes} colonnes={4} titre="h3" etiquette="proprietes-titre" class="proprietes__grille" />
       <div class="proprietes__action">
         <Bouton variante="ciel" href={route('vacances', lang)}>
           {t.bouton}
@@ -84,6 +86,40 @@ const cartes = misesEnAvant().slice(0, 3);
     grid-area: action;
     display: flex;
     justify-content: center;
+  }
+
+  /* 4 cartes sur une rangée (2026-12-18) : cartes resserrées et photo dont la hauteur suit celle de l'écran,
+     pour voir les cartes et le bouton ensemble sans défiler. */
+  @media (min-width: 1101px) {
+    .proprietes {
+      gap: var(--space-5);
+      padding-top: var(--space-7);
+    }
+    .proprietes__titre,
+    .proprietes__intro {
+      padding-top: var(--space-4);
+    }
+    .proprietes :global(.carte-propriete) {
+      padding: var(--space-3);
+    }
+    .proprietes :global(.carte-propriete__photo) {
+      aspect-ratio: auto;
+      height: clamp(120px, 20vh, 200px);
+    }
+    .proprietes :global(.carte-propriete__corps) {
+      gap: var(--space-1);
+      padding: var(--space-4) var(--space-2) var(--space-3);
+    }
+    .proprietes :global(.carte-propriete__nom) {
+      font-size: 22px;
+      line-height: 26px;
+    }
+    .proprietes :global(.carte-propriete__prix strong) {
+      font-size: 22px;
+    }
+    .proprietes :global(.carte-propriete__pied) {
+      padding: var(--space-3) var(--space-2) var(--space-1);
+    }
   }
 
   @media (max-width: 767px) {

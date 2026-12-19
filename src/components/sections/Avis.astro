@@ -259,7 +259,11 @@ const total = t.avis.length;
 
   .carrousel {
     position: relative;
+    /* Largeur limitée (demande de Sasha du 2026-12-18) : les avis font au plus ~720 px de large ; sur toute la
+       largeur de la section, les flèches restaient collées aux bords de l'écran, loin du texte, et passaient inaperçues. */
+    max-width: 920px;
     margin-top: calc(var(--space-3) * -1);
+    margin-inline: auto;
   }
   .carrousel__fenetre {
     margin: 0 calc(var(--space-1) * 5);
