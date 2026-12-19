@@ -1,5 +1,5 @@
 ---
-// « Notre histoire » : texte, citation signée, carte Martin (photo en fond + voile).
+// « Notre histoire » : texte et carte Martin (photo en fond + voile). Citation signée retirée le 2026-12-18.
 // 2026-12-12 : carte et photo de Maxime retirées à la demande du client.
 // Référence : #histoire sur maisonbleuecr.com (relevé 1440 et 390 px).
 // Photo : martin-property-manager-samara-costa-rica.webp depuis le 2026-12-18 (avant : IMG_2340-scaled.png).
@@ -34,12 +34,6 @@ const photos = { martin: photoMartin };
     <div class="histoire__paragraphes">
       {t.paragraphes.map((p) => <p>{p}</p>)}
     </div>
-    <figure class="histoire__citation">
-      <blockquote>
-        <p>{t.citation}</p>
-      </blockquote>
-      <figcaption>{t.signature}</figcaption>
-    </figure>
   </div>
 
   <ul class="histoire__equipe" role="list">
@@ -105,26 +99,6 @@ const photos = { martin: photoMartin };
   .histoire__paragraphes p {
     margin-bottom: var(--space-3);
   }
-  .histoire__citation {
-    padding: var(--space-6);
-    border-left: calc(var(--border-fin) * 3) solid var(--color-brand-anthracite);
-    border-radius: 0 var(--radius-petit) var(--radius-petit);
-    background-color: var(--color-brand-creme-2);
-  }
-  .histoire__citation p {
-    margin-bottom: var(--space-3);
-    font-family: var(--font-family-titre);
-    font-size: var(--font-size-citation);
-    font-style: italic;
-    line-height: var(--font-line-height-citation);
-    letter-spacing: 0.02rem;
-  }
-  .histoire__citation figcaption {
-    margin-bottom: var(--space-3);
-    font-size: var(--font-size-legal);
-    line-height: var(--font-line-height-legal);
-    letter-spacing: 0.02rem;
-  }
 
   /* Cartes : colonne de 57 %, cartes de 44 % */
   .histoire__equipe {
@@ -137,7 +111,7 @@ const photos = { martin: photoMartin };
     min-height: 549px; /* mise en page : 61vh à 900 px de haut sur le site actuel */
     align-self: stretch;
   }
-  /* Bureau : la carte prend toute la hauteur et toute la largeur restante du bloc texte, du surtitre à la citation (demande de Sasha du 2026-12-18). */
+  /* Bureau : la carte prend toute la hauteur et toute la largeur restante du bloc texte, du surtitre au dernier paragraphe (demande de Sasha du 2026-12-18). */
   /* Même largeur que les autres sections (demande de Sasha du 2026-12-18) : texte à 42 % au lieu de 36 %,
      la carte occupe tout le reste de la ligne. */
   @media (min-width: 1025px) {
@@ -148,9 +122,18 @@ const photos = { martin: photoMartin };
     .histoire__texte {
       width: 42%;
     }
+    /* Sans la citation, le dernier paragraphe termine le bloc : pas de marge dessous, la carte s'arrête
+       à la dernière ligne du texte. */
+    .histoire__paragraphes {
+      padding-bottom: 0;
+    }
+    .histoire__paragraphes p:last-child {
+      margin-bottom: 0;
+    }
     .histoire__equipe {
       flex: 1 1 0;
       width: auto;
+      min-height: 0; /* la carte suit la hauteur du texte, sans plancher */
       align-content: stretch;
     }
     .histoire .histoire__carte {
@@ -241,17 +224,6 @@ const photos = { martin: photoMartin };
     .histoire__paragraphes {
       padding: 2vw 0 3vw;
       letter-spacing: var(--font-letter-spacing-corps-s);
-    }
-    .histoire__citation {
-      /* Même largeur que les autres cartes (demande de Sasha du 2026-12-14) : reprend la marge droite de
-         13 vw que la section garde pour le texte. */
-      width: calc(100% + 13vw - var(--space-section-x));
-      margin-right: calc(var(--space-section-x) - 13vw);
-      padding: 8vw;
-    }
-    .histoire__citation figcaption {
-      font-size: 3vw;
-      line-height: 1.5;
     }
     .histoire__equipe {
       justify-content: center;

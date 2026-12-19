@@ -5,8 +5,7 @@ import type { MorceauTitre } from './pourquoi';
 // Photos des cartes (fonds CSS sur le site actuel, repérés dans la feuille Elementor) :
 //   Martin : martin-property-manager-samara-costa-rica.webp (src/assets/accueil/), depuis le 2026-12-18.
 // 2026-12-12 : Maxime retiré (photo, carte et signature) ; textes passés au singulier (Martin).
-// 2026-12-18 : espaces insécables fines dans les guillemets de la citation (le guillemet final ne passe
-//   plus seul à la ligne).
+// 2026-12-18 : citation signée de Martin retirée (demande de Sasha) ; texte dans l'historique git (commit 83267ba).
 // 2026-12-18 : nouveau texte de Martin (FR, traduit en EN/ES) et nouvelle photo (martin-property-manager-samara-costa-rica.webp) ;
 //   le lien du menu « L’équipe » devient « Notre histoire ».
 
@@ -23,8 +22,6 @@ export interface ContenuHistoire {
   surtitre: string;
   titre: MorceauTitre[];
   paragraphes: string[];
-  citation: string;
-  signature: string;
   equipe: Gestionnaire[];
 }
 
@@ -37,9 +34,6 @@ export const histoire: Record<Lang, ContenuHistoire> = {
       'J’aime accompagner les propriétaires dans leurs projets locatifs, être à leur écoute et prendre soin de leur maison comme si c’était la mienne. Et j’aime tout autant accueillir les voyageurs, les conseiller et être présent quand ils en ont besoin, pour qu’ils repartent de Sámara avec le souvenir d’un séjour inoubliable.',
       'Pour cela, je m’entoure d’une équipe locale de confiance : ménage soigné, piscines et jardins entretenus, petites réparations faites à temps. Des professionnels passionnés, pour des maisons toujours prêtes à accueillir.',
     ],
-    citation:
-      '« J’ai créé Maison Bleue avec une conviction : les voyageurs méritent la liberté d’un chez-soi et l’excellence d’un hôtel. C’est cette alliance qui guide chaque expérience Maison Bleue. »',
-    signature: '— Martin, votre Property Manager',
     equipe: [
       { nom: 'Martin', role: 'Property Manager', photo: 'martin', photoAlt: 'Martin, property manager de Maison Bleue, sur la plage de Sámara' },
     ],
@@ -52,9 +46,6 @@ export const histoire: Record<Lang, ContenuHistoire> = {
       'I love supporting homeowners with their rental projects, listening to them and caring for their home as if it were my own. And I love just as much welcoming travelers, sharing advice and being there whenever they need me, so they leave Sámara with memories of an unforgettable stay.',
       'To make this possible, I work with a trusted local team: meticulous cleaning, well-kept pools and gardens, small repairs done on time. Passionate professionals, for homes that are always ready to welcome guests.',
     ],
-    citation:
-      '“I created Maison Bleue with one conviction: travelers deserve the freedom of a home combined with the excellence of a hotel. This balance is what guides every Maison Bleue experience.”',
-    signature: '— Martin, your Property Manager',
     equipe: [
       { nom: 'Martin', role: 'Property Manager', photo: 'martin', photoAlt: 'Martin, Maison Bleue property manager, on the beach in Sámara' },
     ],
@@ -67,9 +58,6 @@ export const histoire: Record<Lang, ContenuHistoire> = {
       'Me gusta acompañar a los propietarios en sus proyectos de alquiler, escucharlos y cuidar su casa como si fuera mía. Y me gusta igual recibir a los viajeros, aconsejarlos y estar presente cuando me necesitan, para que se vayan de Sámara con el recuerdo de una estancia inolvidable.',
       'Para ello, me rodeo de un equipo local de confianza: limpieza cuidada, piscinas y jardines bien mantenidos, pequeñas reparaciones hechas a tiempo. Profesionales apasionados, para casas siempre listas para recibir.',
     ],
-    citation:
-      '« Creé Maison Bleue con una convicción: los viajeros merecen la libertad de un hogar y la excelencia de un hotel. Es esta combinación la que guía cada experiencia Maison Bleue. »',
-    signature: '— Martin, su Property Manager',
     equipe: [
       { nom: 'Martin', role: 'Property Manager', photo: 'martin', photoAlt: 'Martin, property manager de Maison Bleue, en la playa de Sámara' },
     ],
